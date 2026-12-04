@@ -1,0 +1,38 @@
+# Локальная конфигурация и секреты
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+*.egg-info/
+dist/
+build/
+
+# Java и локальные данные
+target/
+*.class
+.mvn/wrapper/maven-wrapper.jar.tmp
+pgdata/
+volumes/
+.local/
+*.log
+
+# ОС и редакторы
+.DS_Store
+Thumbs.db
+.idea/
+*.iml
+.vscode/
