@@ -1,0 +1,205 @@
+T2.10. Постоянные параметризованные проверки процедурного прототипа, 2026-12-19
+Среда: macOS 26.3, arm64, Python 3.14.7, prototype/.venv
+Версии файлов (Git blob SHA):
+  prototype/booking.py: 84ad89a2968c81ec14692e8bd51562b50b00682e
+  prototype/main.py: a8dbb0a7155322f63fd277ad6d9277adcef24010
+  prototype/tests/test_booking.py: 3feafd199193027a04701093a8564ab0b0acb3e7
+  prototype/tests/test_demo.py: 85b9703a4f6af6e3bd5f1c9fe156691770ff3eb0
+Общий набор: 23 обязательных случаев Python, 49 шагов.
+S8 и S19 относятся к опциональному переносу R9.
+Дополнительные проверки: семь отдельных сценариев, три случая границы текущего времени и один тест точки входа.
+Пути до корня и временной копии обезличены.
+
+$ prototype/.venv/bin/python --version
+Python 3.14.7
+Код завершения: 0
+
+$ prototype/.venv/bin/python -m pytest --version
+pytest 9.2.0
+Код завершения: 0
+
+$ prototype/.venv/bin/python -m ruff --version
+ruff 0.17.8
+Код завершения: 0
+
+$ prototype/.venv/bin/python prototype/main.py
+BookThemAll — демонстрация онлайн-записи
+Дата и часы: 15.01.2030 09:00 (Europe/Moscow)
+Специалист А, U30 — 30 минут, U60 — 60 минут.
+Исходное состояние (записей: 1)
+  P1 | клиент C1 | A/U30 | 10:30–11:00 | подтверждена (CONFIRMED)
+
+1. Поиск свободного времени
+A/U30: 10:00, 11:00, 11:30
+A/U60: 11:00
+C2 и C3 выбрали U60 на 11:00 до подтверждения.
+
+2. Пересечение с исходной записью
+Подтверждение C2 на 10:00: время уже занято (SLOT_TAKEN)
+Состояние после попытки (записей: 1)
+  P1 | клиент C1 | A/U30 | 10:30–11:00 | подтверждена (CONFIRMED)
+
+3. Создание и повтор команды
+Подтверждение C2 на 11:00: запись создана (CREATED)
+  Запись P2, статус CONFIRMED
+Состояние после создания (записей: 2)
+  P1 | клиент C1 | A/U30 | 10:30–11:00 | подтверждена (CONFIRMED)
+  P2 | клиент C2 | A/U60 | 11:00–12:00 | подтверждена (CONFIRMED)
+Повтор команды C2: возвращена ранее созданная запись (REPLAYED)
+  Запись P2, статус CONFIRMED
+Состояние после повтора (записей: 2)
+  P1 | клиент C1 | A/U30 | 10:30–11:00 | подтверждена (CONFIRMED)
+  P2 | клиент C2 | A/U60 | 11:00–12:00 | подтверждена (CONFIRMED)
+
+4. Конфликт независимых подтверждений
+Подтверждение C3 на 11:00: время уже занято (SLOT_TAKEN)
+Состояние после конфликта (записей: 2)
+  P1 | клиент C1 | A/U30 | 10:30–11:00 | подтверждена (CONFIRMED)
+  P2 | клиент C2 | A/U60 | 11:00–12:00 | подтверждена (CONFIRMED)
+A/U60: нет свободного времени
+
+5. Просмотр будущих записей клиента
+Записи C2 (записей: 1)
+  P2 | клиент C2 | A/U60 | 11:00–12:00 | подтверждена (CONFIRMED)
+
+6. Отмена и повторный поиск
+Отмена C2 записи P2: выполнено (OK)
+  Запись P2, статус CANCELLED
+Состояние после отмены (записей: 2)
+  P1 | клиент C1 | A/U30 | 10:30–11:00 | подтверждена (CONFIRMED)
+  P2 | клиент C2 | A/U60 | 11:00–12:00 | отменена (CANCELLED)
+    Время отмены: 09:00
+История C2 (записей: 1)
+  P2 | клиент C2 | A/U60 | 11:00–12:00 | отменена (CANCELLED)
+    Время отмены: 09:00
+A/U60: 11:00
+Код завершения: 0
+
+$ prototype/.venv/bin/python -m pytest -q prototype/tests
+..................................                                       [100%]
+34 passed in 0.07s
+Код завершения: 0
+
+$ prototype/.venv/bin/python -m pytest -v prototype/tests
+============================= test session starts ==============================
+platform darwin -- Python 3.14.7, pytest-9.2.0, pluggy-1.7.0 -- <корень проекта>/prototype/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: <корень проекта>
+collecting ... collected 34 items
+
+prototype/tests/test_booking.py::test_common_case[S1] PASSED             [  2%]
+prototype/tests/test_booking.py::test_common_case[S2] PASSED             [  5%]
+prototype/tests/test_booking.py::test_common_case[S3.1] PASSED           [  8%]
+prototype/tests/test_booking.py::test_common_case[S3.2] PASSED           [ 11%]
+prototype/tests/test_booking.py::test_common_case[S4] PASSED             [ 14%]
+prototype/tests/test_booking.py::test_common_case[S5] PASSED             [ 17%]
+prototype/tests/test_booking.py::test_common_case[S6] PASSED             [ 20%]
+prototype/tests/test_booking.py::test_common_case[S9] PASSED             [ 23%]
+prototype/tests/test_booking.py::test_common_case[S10.1] PASSED          [ 26%]
+prototype/tests/test_booking.py::test_common_case[S10.2] PASSED          [ 29%]
+prototype/tests/test_booking.py::test_common_case[S10.3] PASSED          [ 32%]
+prototype/tests/test_booking.py::test_common_case[S10.4] PASSED          [ 35%]
+prototype/tests/test_booking.py::test_common_case[S10.6] PASSED          [ 38%]
+prototype/tests/test_booking.py::test_common_case[S11.1] PASSED          [ 41%]
+prototype/tests/test_booking.py::test_common_case[S11.2] PASSED          [ 44%]
+prototype/tests/test_booking.py::test_common_case[S11.3] PASSED          [ 47%]
+prototype/tests/test_booking.py::test_common_case[S11.4] PASSED          [ 50%]
+prototype/tests/test_booking.py::test_common_case[S11.5] PASSED          [ 52%]
+prototype/tests/test_booking.py::test_common_case[S12.1] PASSED          [ 55%]
+prototype/tests/test_booking.py::test_common_case[S12.2] PASSED          [ 58%]
+prototype/tests/test_booking.py::test_common_case[S14.1] PASSED          [ 61%]
+prototype/tests/test_booking.py::test_common_case[S14.2] PASSED          [ 64%]
+prototype/tests/test_booking.py::test_common_case[S15] PASSED            [ 67%]
+prototype/tests/test_booking.py::test_repeat_after_cancel_and_catalog_change PASSED [ 70%]
+prototype/tests/test_booking.py::test_invalid_inputs_leave_state_unchanged PASSED [ 73%]
+prototype/tests/test_booking.py::test_scope_and_copies PASSED            [ 76%]
+prototype/tests/test_booking.py::test_empty_collections_and_unique_slots PASSED [ 79%]
+prototype/tests/test_booking.py::test_overnight_shift_and_local_date PASSED [ 82%]
+prototype/tests/test_booking.py::test_same_key_is_independent_for_each_client PASSED [ 85%]
+prototype/tests/test_booking.py::test_preimplementation_example PASSED   [ 88%]
+prototype/tests/test_booking.py::test_strict_future_boundary[before-start] PASSED [ 91%]
+prototype/tests/test_booking.py::test_strict_future_boundary[at-start] PASSED [ 94%]
+prototype/tests/test_booking.py::test_strict_future_boundary[after-start] PASSED [ 97%]
+prototype/tests/test_demo.py::test_demo_is_reproducible PASSED           [100%]
+
+============================== 34 passed in 0.08s ==============================
+Код завершения: 0
+
+$ prototype/.venv/bin/python -m ruff check prototype
+All checks passed!
+Код завершения: 0
+
+$ prototype/.venv/bin/python -m ruff check --select E,F,I --line-length 79 prototype
+All checks passed!
+Код завершения: 0
+
+$ prototype/.venv/bin/python -m ruff format --check --line-length 79 prototype
+4 files already formatted
+Код завершения: 0
+
+Проверка в чистой копии prototype/ и scenarios/ без окружения и кэшей.
+Использован тот же интерпретатор с фиксированными зависимостями.
+$ <интерпретатор prototype/.venv> prototype/main.py
+BookThemAll — демонстрация онлайн-записи
+Дата и часы: 15.01.2030 09:00 (Europe/Moscow)
+Специалист А, U30 — 30 минут, U60 — 60 минут.
+Исходное состояние (записей: 1)
+  P1 | клиент C1 | A/U30 | 10:30–11:00 | подтверждена (CONFIRMED)
+
+1. Поиск свободного времени
+A/U30: 10:00, 11:00, 11:30
+A/U60: 11:00
+C2 и C3 выбрали U60 на 11:00 до подтверждения.
+
+2. Пересечение с исходной записью
+Подтверждение C2 на 10:00: время уже занято (SLOT_TAKEN)
+Состояние после попытки (записей: 1)
+  P1 | клиент C1 | A/U30 | 10:30–11:00 | подтверждена (CONFIRMED)
+
+3. Создание и повтор команды
+Подтверждение C2 на 11:00: запись создана (CREATED)
+  Запись P2, статус CONFIRMED
+Состояние после создания (записей: 2)
+  P1 | клиент C1 | A/U30 | 10:30–11:00 | подтверждена (CONFIRMED)
+  P2 | клиент C2 | A/U60 | 11:00–12:00 | подтверждена (CONFIRMED)
+Повтор команды C2: возвращена ранее созданная запись (REPLAYED)
+  Запись P2, статус CONFIRMED
+Состояние после повтора (записей: 2)
+  P1 | клиент C1 | A/U30 | 10:30–11:00 | подтверждена (CONFIRMED)
+  P2 | клиент C2 | A/U60 | 11:00–12:00 | подтверждена (CONFIRMED)
+
+4. Конфликт независимых подтверждений
+Подтверждение C3 на 11:00: время уже занято (SLOT_TAKEN)
+Состояние после конфликта (записей: 2)
+  P1 | клиент C1 | A/U30 | 10:30–11:00 | подтверждена (CONFIRMED)
+  P2 | клиент C2 | A/U60 | 11:00–12:00 | подтверждена (CONFIRMED)
+A/U60: нет свободного времени
+
+5. Просмотр будущих записей клиента
+Записи C2 (записей: 1)
+  P2 | клиент C2 | A/U60 | 11:00–12:00 | подтверждена (CONFIRMED)
+
+6. Отмена и повторный поиск
+Отмена C2 записи P2: выполнено (OK)
+  Запись P2, статус CANCELLED
+Состояние после отмены (записей: 2)
+  P1 | клиент C1 | A/U30 | 10:30–11:00 | подтверждена (CONFIRMED)
+  P2 | клиент C2 | A/U60 | 11:00–12:00 | отменена (CANCELLED)
+    Время отмены: 09:00
+История C2 (записей: 1)
+  P2 | клиент C2 | A/U60 | 11:00–12:00 | отменена (CANCELLED)
+    Время отмены: 09:00
+A/U60: 11:00
+Код завершения: 0
+
+$ <интерпретатор prototype/.venv> -m pytest -q prototype/tests
+..................................                                       [100%]
+34 passed in 0.10s
+Код завершения: 0
+
+Вывод демонстрации в чистой копии совпал с запуском из корня. Фикстуры копии сохранились побайтно.
+
+SHA-256 неизменившегося scenarios/base.json: de262d8cf5918df399794310c4a60f58d8efc30b673d6f91d2f6790685cfb146
+SHA-256 неизменившегося scenarios/cases.json: 47394856f890ac1a1667cf7ec69d5a45ee2870214a412747318d6199178bda5c
+
+Сверка приложения А: все четыре листинга совпадают с исходными файлами и указанными Git blob SHA. Все 23 идентификатора обязательных случаев найдены в выводе pytest.

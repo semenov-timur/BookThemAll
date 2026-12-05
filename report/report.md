@@ -377,7 +377,9 @@ Keywords — online booking, specialist, schedule, time slot, Telegram bot, Pyth
 
 При проверке два запуска из корня проекта и один запуск из другой директории дали идентичный вывод. Дополнительный запуск со сверкой восьми снимков состояния подтвердил совпадение всех полей записей и список доступных начал. Исходный JSON сохранён без изменений. Протокол демонстрации сохранён в `docs/evidence/t2-9-demo.txt`. Конфликт показан при последовательной обработке ранее выбранного времени. Одновременные запросы будут проверены в серверной реализации.
 
-Предварительная сверка функций с использованием pytest 9.2.0 на Python 3.14.7 охватила 23 обязательных случая уровня Python (49 шагов) и семь дополнительных проверок. Получен результат 30 успешно пройденных проверок. Сравнивались коды результатов и полное состояние после каждой операции. Проверены в том числе неизменность при отказе, повтор после отмены, граница локальной даты, отсутствие записей и копирование результатов просмотра. Статическая проверка Ruff 0.17.8 с правилами E, F, I и длиной строки 79 символов завершилась без замечаний. Постоянный набор параметризованных тестов и проверенные листинги для приложения А подготавливаются при дальнейшей разработке.
+Постоянный набор тестов Python разработан с использованием pytest 9.2.0 на Python 3.14.7. Из общего файла контрольных случаев отобраны 23 обязательных случая уровня Python, содержащие 49 шагов. Каждый тест восстанавливает базовое состояние и применяет предусмотренные изменения входов. В процессе выполнения сравниваются прикладной код, идентификаторы, статус, количество и все поля записей. При просмотре сверяются принадлежность строк клиенту и их полное содержимое. В случаях, для которых ожидается отсутствие изменений, сравнивается всё состояние до и после операции. Сценарии S8 и S19 предусмотрены для расширения R9.
+
+Семь дополнительных тестов охватывают повторную отмену и изменение длительности, некорректный ввод, копирование результата, пустые коллекции, границу локальной даты, независимость ключей и сквозной пример. Кроме того, выполняются три проверки строгой границы текущего времени и проверка консольной демонстрации. Результат прогона составил 34 успешно выполненных теста. При повторном запуске в чистой копии исходников и контрольных данных получен тот же результат, оба JSON сохранились побайтно. Статическая проверка Ruff 0.17.8 с правилами E, F, I и длиной строки 79 символов завершилась без замечаний. Вывод команд и перечень тестов сохранены в `docs/evidence/t2-10-python.txt`. Проверенные листинги процедурных функций, демонстрации и тестов приведены в приложении А. Испытания реальной конкуренции, транзакций и интеграции предусмотрены после реализации рабочего сервиса.
 
 ## Проектирование объектно-ориентированной модели и организация разработки
 
@@ -471,7 +473,916 @@ Keywords — online booking, specialist, schedule, time slot, Telegram bot, Pyth
 
 # ПРИЛОЖЕНИЕ А. ПРОЦЕДУРНАЯ РЕАЛИЗАЦИЯ НА PYTHON
 
-[Вставить листинги проверенной версии алгоритмов и описание входных данных.]
+Модуль процедурных функций работает с исходным состоянием из файла `scenarios/base.json`, включающего списки пользователей, специалистов, услуг, связей, рабочих отрезков и записей. Проверки используют `scenarios/cases.json` с независимыми начальными условиями и ожидаемыми результатами. Представленные листинги проверены на Python 3.14.7, pytest 9.2.0 и Ruff 0.17.8; версии файлов указаны по идентификаторам содержимого Git.
+
+Процедурные функции формирования и обработки записей, файл `prototype/booking.py`, версия `84ad89a2968c81ec14692e8bd51562b50b00682e`.
+
+```python
+"""Процедурные операции с записями в памяти.
+
+Состояние соответствует формату scenarios/base.json. Время передаётся
+с часовым поясом, а дата поиска задаётся в часовом поясе организации.
+"""
+
+from datetime import UTC, date, datetime, timedelta
+from typing import Any
+from zoneinfo import ZoneInfo
+
+type State = dict[str, Any]
+type Record = dict[str, Any]
+type Result = dict[str, Any]
+type Interval = tuple[datetime, datetime]
+
+
+def _find(records: list[Record], record_id: str) -> Record | None:
+    return next(
+        (record for record in records if record["id"] == record_id), None
+    )
+
+
+def _nonblank(value: str) -> bool:
+    return isinstance(value, str) and bool(value.strip())
+
+
+def _aware(value: datetime) -> bool:
+    return isinstance(value, datetime) and value.utcoffset() is not None
+
+
+def _timestamp(value: str) -> datetime:
+    return datetime.fromisoformat(value).astimezone(UTC)
+
+
+def _organization_time(state: State, moment: datetime) -> str:
+    return moment.astimezone(ZoneInfo(state["timezone"])).isoformat()
+
+
+def _service_duration(
+    state: State, specialist_id: str, service_id: str
+) -> timedelta | None:
+    specialist = _find(state["specialists"], specialist_id)
+    service = _find(state["services"], service_id)
+    if not specialist or not specialist["active"]:
+        return None
+    if not service or not service["active"]:
+        return None
+    compatible = any(
+        pair["specialist_id"] == specialist_id
+        and pair["service_id"] == service_id
+        and pair["active"]
+        for pair in state["specialist_services"]
+    )
+    if not compatible:
+        return None
+    return timedelta(minutes=service["duration_minutes"])
+
+
+def _work_intervals(state: State, specialist_id: str) -> list[Interval]:
+    return [
+        (_timestamp(work["starts_at"]), _timestamp(work["ends_at"]))
+        for work in state["work_intervals"]
+        if work["specialist_id"] == specialist_id
+    ]
+
+
+def _busy_intervals(state: State, specialist_id: str) -> list[Interval]:
+    return [
+        (_timestamp(booking["starts_at"]), _timestamp(booking["ends_at"]))
+        for booking in state["appointments"]
+        if booking["specialist_id"] == specialist_id
+        and booking["status"] == "CONFIRMED"
+    ]
+
+
+def _overlaps(start: datetime, end: datetime, busy: list[Interval]) -> bool:
+    return any(
+        start < busy_end and busy_start < end for busy_start, busy_end in busy
+    )
+
+
+def _appointment_result(code: str, appointment: Record) -> Result:
+    return {
+        "code": code,
+        "appointment_id": appointment["id"],
+        "status": appointment["status"],
+    }
+
+
+def available_slots(
+    state: State,
+    specialist_id: str,
+    service_id: str,
+    day: date,
+    now: datetime,
+) -> Result:
+    """Вычислить допустимые начала на локальную дату без изменения данных."""
+    if not _aware(now) or type(day) is not date:
+        return {"code": "INVALID_INPUT"}
+    duration = _service_duration(state, specialist_id, service_id)
+    if duration is None:
+        return {"code": "INVALID_INPUT"}
+
+    zone = ZoneInfo(state["timezone"])
+    now = now.astimezone(UTC)
+    step = timedelta(minutes=state["slot_step_minutes"])
+    work_intervals = _work_intervals(state, specialist_id)
+    busy = _busy_intervals(state, specialist_id)
+    starts: set[datetime] = set()
+    for work_start, work_end in work_intervals:
+        first_day = work_start.astimezone(zone).date()
+        last_day = work_end.astimezone(zone).date()
+        if not first_day <= day <= last_day:
+            continue
+        start = work_start
+        while start < work_end:
+            end = start + duration
+            if (
+                start.astimezone(zone).date() == day
+                and start > now
+                and end <= work_end
+                and not _overlaps(start, end, busy)
+            ):
+                starts.add(start)
+            start += step
+
+    return {
+        "code": "OK",
+        "starts_at": [
+            start.astimezone(zone).isoformat() for start in sorted(starts)
+        ],
+        "timezone": state["timezone"],
+    }
+
+
+def create_appointment(
+    state: State,
+    client_id: str,
+    specialist_id: str,
+    service_id: str,
+    starts_at: datetime,
+    request_key: str,
+    now: datetime,
+) -> Result:
+    """Проверить и подтвердить запись либо вернуть результат повтора."""
+    if (
+        not _aware(now)
+        or not _aware(starts_at)
+        or not _nonblank(client_id)
+        or not _nonblank(specialist_id)
+        or not _nonblank(service_id)
+        or not _nonblank(request_key)
+        or _find(state["users"], client_id) is None
+    ):
+        return {"code": "INVALID_INPUT"}
+
+    start = starts_at.astimezone(UTC)
+    now = now.astimezone(UTC)
+    appointments = state["appointments"]
+    previous = next(
+        (
+            appointment
+            for appointment in appointments
+            if appointment["client_id"] == client_id
+            and appointment["request_key"] == request_key
+        ),
+        None,
+    )
+    if previous is not None:
+        if (
+            previous["specialist_id"] == specialist_id
+            and previous["service_id"] == service_id
+            and _timestamp(previous["starts_at"]) == start
+        ):
+            return _appointment_result("REPLAYED", previous)
+        return {"code": "IDEMPOTENCY_CONFLICT"}
+
+    duration = _service_duration(state, specialist_id, service_id)
+    if duration is None or start <= now:
+        return {"code": "INVALID_INPUT"}
+    end = start + duration
+    step = timedelta(minutes=state["slot_step_minutes"])
+    fits = any(
+        work_start <= start < end <= work_end
+        and (start - work_start) % step == timedelta(0)
+        for work_start, work_end in _work_intervals(state, specialist_id)
+    )
+    if not fits:
+        return {"code": "INVALID_INPUT"}
+    if _overlaps(start, end, _busy_intervals(state, specialist_id)):
+        return {"code": "SLOT_TAKEN"}
+
+    used_ids = {appointment["id"] for appointment in appointments}
+    number = 1
+    while f"P{number}" in used_ids:
+        number += 1
+    appointment = {
+        "id": f"P{number}",
+        "client_id": client_id,
+        "specialist_id": specialist_id,
+        "service_id": service_id,
+        "starts_at": _organization_time(state, start),
+        "ends_at": _organization_time(state, end),
+        "status": "CONFIRMED",
+        "created_at": _organization_time(state, now),
+        "cancelled_at": None,
+        "request_key": request_key,
+    }
+    appointments.append(appointment)
+    return _appointment_result("CREATED", appointment)
+
+
+def list_appointments(
+    state: State, client_id: str, scope: str, now: datetime
+) -> Result:
+    """Возвратить копии собственных будущих записей или истории."""
+    if (
+        not _aware(now)
+        or scope not in ("future", "history")
+        or _find(state["users"], client_id) is None
+    ):
+        return {"code": "INVALID_INPUT"}
+
+    now = now.astimezone(UTC)
+    appointments: list[Record] = []
+    for appointment in state["appointments"]:
+        if appointment["client_id"] != client_id:
+            continue
+        future = (
+            appointment["status"] == "CONFIRMED"
+            and _timestamp(appointment["starts_at"]) > now
+        )
+        if (scope == "future" and future) or (
+            scope == "history" and not future
+        ):
+            appointments.append(appointment.copy())
+    appointments.sort(
+        key=lambda row: (_timestamp(row["starts_at"]), row["id"])
+    )
+    return {"code": "OK", "appointments": appointments}
+
+
+def cancel_appointment(
+    state: State, client_id: str, appointment_id: str, now: datetime
+) -> Result:
+    """Отменить собственную будущую запись, сохранив её историю."""
+    if not _aware(now):
+        return {"code": "INVALID_INPUT"}
+    appointment = next(
+        (
+            appointment
+            for appointment in state["appointments"]
+            if appointment["id"] == appointment_id
+            and appointment["client_id"] == client_id
+        ),
+        None,
+    )
+    if appointment is None:
+        return {"code": "NOT_FOUND"}
+    if appointment["status"] == "CANCELLED":
+        return _appointment_result("OK", appointment)
+    if _timestamp(appointment["starts_at"]) <= now.astimezone(UTC):
+        return {"code": "INVALID_INPUT"}
+
+    cancelled_at = _organization_time(state, now)
+    appointment.update(status="CANCELLED", cancelled_at=cancelled_at)
+    return _appointment_result("OK", appointment)
+```
+
+Консольная демонстрация, файл `prototype/main.py`, версия `a8dbb0a7155322f63fd277ad6d9277adcef24010`.
+
+```python
+"""Консольная демонстрация на общей фикстуре BookThemAll."""
+
+import json
+from datetime import date, datetime, time
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+from booking import (
+    Record,
+    Result,
+    State,
+    available_slots,
+    cancel_appointment,
+    create_appointment,
+    list_appointments,
+)
+
+
+def format_time(value: str) -> str:
+    return datetime.fromisoformat(value).strftime("%H:%M")
+
+
+def print_appointments(title: str, appointments: list[Record]) -> None:
+    print(f"{title} (записей: {len(appointments)})")
+    if not appointments:
+        print("  Список пуст.")
+    for row in appointments:
+        start = format_time(row["starts_at"])
+        end = format_time(row["ends_at"])
+        status = {
+            "CONFIRMED": "подтверждена",
+            "CANCELLED": "отменена",
+        }[row["status"]]
+        print(
+            f"  {row['id']} | клиент {row['client_id']} | "
+            f"{row['specialist_id']}/{row['service_id']} | "
+            f"{start}–{end} | {status} ({row['status']})"
+        )
+        if row["cancelled_at"] is not None:
+            print(f"    Время отмены: {format_time(row['cancelled_at'])}")
+
+
+def print_result(title: str, result: Result) -> None:
+    messages = {
+        "OK": "выполнено",
+        "CREATED": "запись создана",
+        "REPLAYED": "возвращена ранее созданная запись",
+        "SLOT_TAKEN": "время уже занято",
+        "INVALID_INPUT": "недопустимые входные данные",
+        "IDEMPOTENCY_CONFLICT": "ключ использован с другими параметрами",
+        "NOT_FOUND": "запись не найдена",
+    }
+    code = result["code"]
+    print(f"{title}: {messages[code]} ({code})")
+    if "appointment_id" in result:
+        print(
+            f"  Запись {result['appointment_id']}, статус {result['status']}"
+        )
+
+
+def print_slots(title: str, result: Result) -> None:
+    if result["code"] != "OK":
+        print_result(title, result)
+        return
+    times = ", ".join(format_time(start) for start in result["starts_at"])
+    print(f"{title}: {times or 'нет свободного времени'}")
+
+
+def main() -> int:
+    fixture = Path(__file__).resolve().parents[1] / "scenarios" / "base.json"
+    with fixture.open(encoding="utf-8") as file:
+        state: State = json.load(file)
+
+    day = date.fromisoformat(state["date"])
+    now = datetime.fromisoformat(state["now"])
+    zone = ZoneInfo(state["timezone"])
+    print("BookThemAll — демонстрация онлайн-записи")
+    print(f"Дата и часы: {now:%d.%m.%Y %H:%M} ({state['timezone']})")
+    print("Специалист А, U30 — 30 минут, U60 — 60 минут.")
+    print_appointments("Исходное состояние", state["appointments"])
+
+    print("\n1. Поиск свободного времени")
+    print_slots("A/U30", available_slots(state, "A", "U30", day, now))
+    hourly_slots = available_slots(state, "A", "U60", day, now)
+    print_slots("A/U60", hourly_slots)
+    if hourly_slots["code"] != "OK" or not hourly_slots["starts_at"]:
+        print("Демонстрацию нельзя продолжить: свободного времени нет.")
+        return 1
+    chosen = datetime.fromisoformat(hourly_slots["starts_at"][0])
+    print(f"C2 и C3 выбрали U60 на {chosen:%H:%M} до подтверждения.")
+
+    print("\n2. Пересечение с исходной записью")
+    occupied_start = datetime.combine(day, time(10), zone)
+    result = create_appointment(
+        state, "C2", "A", "U60", occupied_start, "demo-busy", now
+    )
+    print_result("Подтверждение C2 на 10:00", result)
+    print_appointments("Состояние после попытки", state["appointments"])
+
+    print("\n3. Создание и повтор команды")
+    created = create_appointment(
+        state, "C2", "A", "U60", chosen, "demo-c2", now
+    )
+    print_result(f"Подтверждение C2 на {chosen:%H:%M}", created)
+    print_appointments("Состояние после создания", state["appointments"])
+    if created["code"] != "CREATED":
+        return 1
+    appointment_id = created["appointment_id"]
+    repeated = create_appointment(
+        state, "C2", "A", "U60", chosen, "demo-c2", now
+    )
+    print_result("Повтор команды C2", repeated)
+    print_appointments("Состояние после повтора", state["appointments"])
+
+    print("\n4. Конфликт независимых подтверждений")
+    result = create_appointment(
+        state, "C3", "A", "U60", chosen, "demo-c3", now
+    )
+    print_result(f"Подтверждение C3 на {chosen:%H:%M}", result)
+    print_appointments("Состояние после конфликта", state["appointments"])
+    print_slots("A/U60", available_slots(state, "A", "U60", day, now))
+
+    print("\n5. Просмотр будущих записей клиента")
+    future = list_appointments(state, "C2", "future", now)
+    print_appointments("Записи C2", future["appointments"])
+
+    print("\n6. Отмена и повторный поиск")
+    result = cancel_appointment(state, "C2", appointment_id, now)
+    print_result(f"Отмена C2 записи {appointment_id}", result)
+    print_appointments("Состояние после отмены", state["appointments"])
+    history = list_appointments(state, "C2", "history", now)
+    print_appointments("История C2", history["appointments"])
+    print_slots("A/U60", available_slots(state, "A", "U60", day, now))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+```
+
+Параметризованные проверки функций, файл `prototype/tests/test_booking.py`, версия `3feafd199193027a04701093a8564ab0b0acb3e7`.
+
+```python
+"""Проверки процедурного бронирования на общих контрольных данных."""
+
+import json
+from copy import deepcopy
+from datetime import date, datetime, timedelta
+from pathlib import Path
+
+import pytest
+
+from prototype.booking import (
+    Record,
+    Result,
+    State,
+    available_slots,
+    cancel_appointment,
+    create_appointment,
+    list_appointments,
+)
+
+SCENARIOS = Path(__file__).resolve().parents[2] / "scenarios"
+PYTHON_CASES: list[Record] = [
+    case
+    for case in json.loads(
+        (SCENARIOS / "cases.json").read_text(encoding="utf-8")
+    )
+    if "python" in case["checks"] and not case.get("optional_feature")
+]
+if not PYTHON_CASES:
+    raise ValueError("В наборе отсутствуют обязательные случаи Python.")
+
+
+@pytest.fixture
+def state() -> State:
+    """Каждый тест получает заново загруженное состояние."""
+    return json.loads((SCENARIOS / "base.json").read_text(encoding="utf-8"))
+
+
+def execute_step(state: State, step: Record, now: datetime) -> Result:
+    operation = step["operation"]
+    if operation == "available_slots":
+        return available_slots(
+            state,
+            step["specialist_id"],
+            step["service_id"],
+            date.fromisoformat(step["date"]),
+            now,
+        )
+    if operation == "create_appointment":
+        return create_appointment(
+            state,
+            step["client_id"],
+            step["specialist_id"],
+            step["service_id"],
+            datetime.fromisoformat(step["starts_at"]),
+            step["request_key"],
+            now,
+        )
+    if operation == "list_appointments":
+        return list_appointments(state, step["client_id"], step["scope"], now)
+    if operation == "cancel_appointment":
+        return cancel_appointment(
+            state, step["client_id"], step["appointment_id"], now
+        )
+    pytest.fail(f"Неизвестная операция Python: {operation}")
+
+
+def normalize_result(result: Result, step: Record, before: State) -> Result:
+    """Сверить полные строки просмотра и привести ответ к формату JSON."""
+    if "appointments" not in result:
+        return result
+    assert set(result) == {"code", "appointments"}
+    records = {row["id"]: row for row in before["appointments"]}
+    for row in result["appointments"]:
+        assert row["client_id"] == step["client_id"]
+        assert row == records[row["id"]]
+    return {
+        "code": result["code"],
+        "appointment_ids": [row["id"] for row in result["appointments"]],
+    }
+
+
+@pytest.mark.parametrize(
+    "case", PYTHON_CASES, ids=[case["id"] for case in PYTHON_CASES]
+)
+def test_common_case(state: State, case: Record) -> None:
+    state.update(deepcopy(case["setup"]))
+    now = datetime.fromisoformat(state["now"])
+    for index, (step, expected) in enumerate(
+        zip(case["steps"], case["expected"]["steps"], strict=True), start=1
+    ):
+        if "now" in step:
+            now = datetime.fromisoformat(step["now"])
+        before = deepcopy(state)
+        label = f"{case['id']}, шаг {index}: {step['operation']}"
+        result = normalize_result(execute_step(state, step, now), step, before)
+        expected_result = {
+            key: value
+            for key, value in expected["result"].items()
+            if key != "http_status"
+        }
+        assert result == expected_result, label
+
+        rows = expected["appointments"]
+        if rows == "unchanged":
+            assert state == before, label
+        else:
+            assert len(state["appointments"]) == len(rows), label
+            # Порядок хранения не влияет на сравнение всех полей записей.
+            actual_state = {
+                **state,
+                "appointments": sorted(
+                    state["appointments"], key=lambda row: row["id"]
+                ),
+            }
+            before["appointments"] = sorted(rows, key=lambda row: row["id"])
+            assert actual_state == before, label
+
+
+def test_repeat_after_cancel_and_catalog_change(state: State) -> None:
+    now = datetime.fromisoformat(state["now"])
+    late = now + timedelta(hours=3)
+    expected = deepcopy(state)
+    expected["appointments"][0].update(
+        status="CANCELLED", cancelled_at=state["now"]
+    )
+    assert cancel_appointment(state, "C1", "P1", now) == {
+        "code": "OK",
+        "appointment_id": "P1",
+        "status": "CANCELLED",
+    }
+    assert state == expected
+    state["services"][0]["duration_minutes"] = 60
+    expected["services"][0]["duration_minutes"] = 60
+    assert cancel_appointment(state, "C1", "P1", late) == {
+        "code": "OK",
+        "appointment_id": "P1",
+        "status": "CANCELLED",
+    }
+    assert state == expected
+    assert create_appointment(
+        state,
+        "C1",
+        "A",
+        "U30",
+        datetime.fromisoformat("2030-01-15T07:30:00+00:00"),
+        "initial-p1",
+        late,
+    ) == {
+        "code": "REPLAYED",
+        "appointment_id": "P1",
+        "status": "CANCELLED",
+    }
+    assert state == expected
+
+
+def test_invalid_inputs_leave_state_unchanged(state: State) -> None:
+    before = deepcopy(state)
+    now = datetime.fromisoformat(state["now"])
+    start = datetime.fromisoformat("2030-01-15T11:00:00+03:00")
+    invalid = {"code": "INVALID_INPUT"}
+    assert (
+        create_appointment(state, "C2", "A", "U30", start, "   ", now)
+        == invalid
+    )
+    assert state == before
+    assert (
+        create_appointment(
+            state, "C2", "A", "U30", start.replace(tzinfo=None), "new", now
+        )
+        == invalid
+    )
+    assert state == before
+    assert (
+        create_appointment(state, "UNKNOWN", "A", "U30", start, "new", now)
+        == invalid
+    )
+    assert state == before
+    assert list_appointments(state, "C1", "bad", now) == invalid
+    assert state == before
+    assert (
+        available_slots(
+            state, "A", "U30", date(2030, 1, 15), now.replace(tzinfo=None)
+        )
+        == invalid
+    )
+    assert state == before
+    assert (
+        cancel_appointment(state, "C1", "P1", now.replace(tzinfo=None))
+        == invalid
+    )
+    assert state == before
+
+
+def test_scope_and_copies(state: State) -> None:
+    before = deepcopy(state)
+    now = datetime.fromisoformat(state["now"])
+    assert list_appointments(state, "C2", "future", now) == {
+        "code": "OK",
+        "appointments": [],
+    }
+    result = list_appointments(state, "C1", "future", now)
+    assert result == {"code": "OK", "appointments": before["appointments"]}
+    result["appointments"][0]["status"] = "CANCELLED"
+    assert state == before
+    exact_start = datetime.fromisoformat(
+        before["appointments"][0]["starts_at"]
+    )
+    assert list_appointments(state, "C1", "future", exact_start) == {
+        "code": "OK",
+        "appointments": [],
+    }
+    assert list_appointments(state, "C1", "history", exact_start) == {
+        "code": "OK",
+        "appointments": before["appointments"],
+    }
+    assert state == before
+
+
+def test_empty_collections_and_unique_slots(state: State) -> None:
+    now = datetime.fromisoformat(state["now"])
+    day = date.fromisoformat(state["date"])
+    state["appointments"] = []
+    first = deepcopy(state["work_intervals"][0])
+    state["work_intervals"] = [{**first, "id": "WA2"}, first]
+    before = deepcopy(state)
+    assert available_slots(state, "A", "U30", day, now) == {
+        "code": "OK",
+        "starts_at": [
+            f"2030-01-15T{start}:00+03:00"
+            for start in ("10:00", "10:30", "11:00", "11:30")
+        ],
+        "timezone": "Europe/Moscow",
+    }
+    for scope in ("future", "history"):
+        assert list_appointments(state, "C1", scope, now) == {
+            "code": "OK",
+            "appointments": [],
+        }
+    assert state == before
+
+    state["work_intervals"] = []
+    before = deepcopy(state)
+    assert available_slots(state, "A", "U30", day, now) == {
+        "code": "OK",
+        "starts_at": [],
+        "timezone": "Europe/Moscow",
+    }
+    assert create_appointment(
+        state,
+        "C2",
+        "A",
+        "U30",
+        datetime.fromisoformat("2030-01-15T11:00:00+03:00"),
+        "empty",
+        now,
+    ) == {"code": "INVALID_INPUT"}
+    assert state == before
+
+    state["specialists"] = []
+    before = deepcopy(state)
+    assert available_slots(state, "A", "U30", day, now) == {
+        "code": "INVALID_INPUT",
+    }
+    assert state == before
+
+
+def test_overnight_shift_and_local_date(state: State) -> None:
+    now = datetime.fromisoformat(state["now"])
+    state["work_intervals"] = [
+        {
+            "id": "WN",
+            "specialist_id": "B",
+            "starts_at": "2030-01-15T23:15:00+03:00",
+            "ends_at": "2030-01-16T01:15:00+03:00",
+        }
+    ]
+    before = deepcopy(state)
+    assert available_slots(state, "B", "U30", date(2030, 1, 16), now) == {
+        "code": "OK",
+        "starts_at": [
+            "2030-01-16T00:15:00+03:00",
+            "2030-01-16T00:45:00+03:00",
+        ],
+        "timezone": "Europe/Moscow",
+    }
+    assert state == before
+    assert create_appointment(
+        state,
+        "C2",
+        "B",
+        "U30",
+        datetime.fromisoformat("2030-01-15T21:15:00+00:00"),
+        "night",
+        now,
+    ) == {"code": "CREATED", "appointment_id": "P2", "status": "CONFIRMED"}
+    before["appointments"].append(
+        {
+            "id": "P2",
+            "client_id": "C2",
+            "specialist_id": "B",
+            "service_id": "U30",
+            "starts_at": "2030-01-16T00:15:00+03:00",
+            "ends_at": "2030-01-16T00:45:00+03:00",
+            "status": "CONFIRMED",
+            "created_at": state["now"],
+            "cancelled_at": None,
+            "request_key": "night",
+        }
+    )
+    assert state == before
+
+
+def test_same_key_is_independent_for_each_client(state: State) -> None:
+    now = datetime.fromisoformat(state["now"])
+    start = datetime.fromisoformat("2030-01-15T11:00:00+03:00")
+    initial = deepcopy(state["appointments"])
+    first = create_appointment(state, "C2", "A", "U30", start, "same", now)
+    second = create_appointment(state, "C3", "B", "U30", start, "same", now)
+    assert first == {
+        "code": "CREATED",
+        "appointment_id": "P2",
+        "status": "CONFIRMED",
+    }
+    assert second == {
+        "code": "CREATED",
+        "appointment_id": "P3",
+        "status": "CONFIRMED",
+    }
+    assert len(state["appointments"]) == 3
+    assert state["appointments"][:1] == initial
+    for row, owner, specialist in zip(
+        state["appointments"][1:], ("C2", "C3"), ("A", "B"), strict=True
+    ):
+        assert row["client_id"] == owner
+        assert row["specialist_id"] == specialist
+        assert row["request_key"] == "same"
+        assert row["starts_at"] == start.isoformat()
+        assert row["ends_at"] == "2030-01-15T11:30:00+03:00"
+        assert row["status"] == "CONFIRMED"
+
+
+def test_preimplementation_example(state: State) -> None:
+    before = deepcopy(state)
+    now = datetime.fromisoformat(state["now"])
+    day = date.fromisoformat(state["date"])
+    assert available_slots(state, "A", "U60", day, now)["starts_at"] == [
+        "2030-01-15T11:00:00+03:00",
+    ]
+    assert state == before
+    occupied = datetime.fromisoformat("2030-01-15T10:00:00+03:00")
+    assert create_appointment(
+        state, "C2", "A", "U60", occupied, "busy", now
+    ) == {"code": "SLOT_TAKEN"}
+    assert state == before
+
+    start = datetime.fromisoformat("2030-01-15T11:00:00+03:00")
+    assert create_appointment(
+        state, "C2", "A", "U60", start, "success", now
+    ) == {"code": "CREATED", "appointment_id": "P2", "status": "CONFIRMED"}
+    before["appointments"].append(
+        {
+            "id": "P2",
+            "client_id": "C2",
+            "specialist_id": "A",
+            "service_id": "U60",
+            "starts_at": "2030-01-15T11:00:00+03:00",
+            "ends_at": "2030-01-15T12:00:00+03:00",
+            "status": "CONFIRMED",
+            "created_at": state["now"],
+            "cancelled_at": None,
+            "request_key": "success",
+        }
+    )
+    assert state == before
+    assert create_appointment(
+        state, "C2", "A", "U60", start, "success", now
+    ) == {"code": "REPLAYED", "appointment_id": "P2", "status": "CONFIRMED"}
+    assert state == before
+    assert cancel_appointment(state, "C2", "P2", now) == {
+        "code": "OK",
+        "appointment_id": "P2",
+        "status": "CANCELLED",
+    }
+    before["appointments"][1].update(
+        status="CANCELLED", cancelled_at=state["now"]
+    )
+    assert state == before
+
+
+@pytest.mark.parametrize(
+    "offset, expected_code",
+    [
+        pytest.param(-1, "CREATED", id="before-start"),
+        pytest.param(0, "INVALID_INPUT", id="at-start"),
+        pytest.param(1, "INVALID_INPUT", id="after-start"),
+    ],
+)
+def test_strict_future_boundary(
+    state: State, offset: int, expected_code: str
+) -> None:
+    before = deepcopy(state)
+    start = datetime.fromisoformat("2030-01-15T10:00:00+03:00")
+    now = start + timedelta(seconds=offset)
+    slots = available_slots(state, "B", "U30", start.date(), now)
+    assert slots["code"] == "OK"
+    assert (start.isoformat() in slots["starts_at"]) == (
+        expected_code == "CREATED"
+    )
+    assert state == before
+    result = create_appointment(state, "C2", "B", "U30", start, "edge", now)
+    assert result["code"] == expected_code
+    if expected_code == "CREATED":
+        before["appointments"].append(
+            {
+                "id": "P2",
+                "client_id": "C2",
+                "specialist_id": "B",
+                "service_id": "U30",
+                "starts_at": start.isoformat(),
+                "ends_at": "2030-01-15T10:30:00+03:00",
+                "status": "CONFIRMED",
+                "created_at": now.isoformat(),
+                "cancelled_at": None,
+                "request_key": "edge",
+            }
+        )
+        assert result == {
+            "code": "CREATED",
+            "appointment_id": "P2",
+            "status": "CONFIRMED",
+        }
+    else:
+        assert result == {"code": "INVALID_INPUT"}
+    assert state == before
+```
+
+Проверка воспроизводимости демонстрации, файл `prototype/tests/test_demo.py`, версия `85b9703a4f6af6e3bd5f1c9fe156691770ff3eb0`.
+
+```python
+"""Проверка обычной точки входа и повторяемости демонстрации."""
+
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def test_demo_is_reproducible(tmp_path: Path) -> None:
+    fixture = ROOT / "scenarios" / "base.json"
+    original = fixture.read_bytes()
+    command = [sys.executable, str(ROOT / "prototype" / "main.py")]
+    first = subprocess.run(
+        command, cwd=ROOT, capture_output=True, text=True, check=True
+    )
+    second = subprocess.run(
+        command, cwd=tmp_path, capture_output=True, text=True, check=True
+    )
+    assert first.stderr == second.stderr == ""
+    assert first.stdout == second.stdout
+    assert fixture.read_bytes() == original
+
+    output = first.stdout
+    assert "A/U30: 10:00, 11:00, 11:30" in output
+    assert [
+        line for line in output.splitlines() if line.startswith("A/U60:")
+    ] == [
+        "A/U60: 11:00",
+        "A/U60: нет свободного времени",
+        "A/U60: 11:00",
+    ]
+    assert output.count("(SLOT_TAKEN)") == 2
+    assert output.count("(CREATED)") == 1
+    assert output.count("(REPLAYED)") == 1
+    assert "Состояние после попытки (записей: 1)" in output
+    assert "Состояние после создания (записей: 2)" in output
+    assert "Состояние после повтора (записей: 2)" in output
+    assert "Состояние после конфликта (записей: 2)" in output
+    assert "Отмена C2 записи P2: выполнено (OK)" in output
+    final = output.split("Состояние после отмены", maxsplit=1)[1]
+    assert final.startswith(" (записей: 2)")
+    assert (
+        "P1 | клиент C1 | A/U30 | 10:30–11:00 | подтверждена (CONFIRMED)"
+        in final
+    )
+    assert (
+        "P2 | клиент C2 | A/U60 | 11:00–12:00 | отменена (CANCELLED)" in final
+    )
+    assert "Время отмены: 09:00" in final
+```
 
 # ПРИЛОЖЕНИЕ Б. РЕЗУЛЬТАТЫ ИСПЫТАНИЙ
 
