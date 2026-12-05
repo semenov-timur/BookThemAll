@@ -1,0 +1,122 @@
+{
+  "date": "2030-01-15",
+  "timezone": "Europe/Moscow",
+  "now": "2030-01-15T09:00:00+03:00",
+  "slot_step_minutes": 30,
+  "users": [
+    {
+      "id": "C1",
+      "telegram_id": 10001
+    },
+    {
+      "id": "C2",
+      "telegram_id": 10002
+    },
+    {
+      "id": "C3",
+      "telegram_id": 10003
+    }
+  ],
+  "specialists": [
+    {
+      "id": "A",
+      "display_name": "Специалист А",
+      "active": true
+    },
+    {
+      "id": "B",
+      "display_name": "Специалист Б",
+      "active": true
+    }
+  ],
+  "services": [
+    {
+      "id": "U30",
+      "name": "Консультация",
+      "duration_minutes": 30,
+      "active": true
+    },
+    {
+      "id": "U60",
+      "name": "Расширенная консультация",
+      "duration_minutes": 60,
+      "active": true
+    }
+  ],
+  "specialist_services": [
+    {
+      "specialist_id": "A",
+      "service_id": "U30",
+      "active": true
+    },
+    {
+      "specialist_id": "A",
+      "service_id": "U60",
+      "active": true
+    },
+    {
+      "specialist_id": "B",
+      "service_id": "U30",
+      "active": true
+    },
+    {
+      "specialist_id": "B",
+      "service_id": "U60",
+      "active": true
+    }
+  ],
+  "work_intervals": [
+    {
+      "id": "WA",
+      "specialist_id": "A",
+      "starts_at": "2030-01-15T10:00:00+03:00",
+      "ends_at": "2030-01-15T12:00:00+03:00"
+    },
+    {
+      "id": "WB",
+      "specialist_id": "B",
+      "starts_at": "2030-01-15T10:00:00+03:00",
+      "ends_at": "2030-01-15T12:00:00+03:00"
+    }
+  ],
+  "appointments": [
+    {
+      "id": "P1",
+      "client_id": "C1",
+      "specialist_id": "A",
+      "service_id": "U30",
+      "starts_at": "2030-01-15T10:30:00+03:00",
+      "ends_at": "2030-01-15T11:00:00+03:00",
+      "status": "CONFIRMED",
+      "created_at": "2030-01-15T08:00:00+03:00",
+      "cancelled_at": null,
+      "request_key": "initial-p1"
+    }
+  ],
+  "numeric_ids": {
+    "users": {
+      "C1": 1,
+      "C2": 2,
+      "C3": 3
+    },
+    "specialists": {
+      "A": 1,
+      "B": 2
+    },
+    "services": {
+      "U30": 1,
+      "U60": 2,
+      "UNKNOWN_SERVICE": 9999
+    },
+    "work_intervals": {
+      "WA": 1,
+      "WB": 2,
+      "WB2": 3
+    },
+    "appointments": {
+      "P1": 1,
+      "UNKNOWN": 9999,
+      "P_DIRECT": 9000
+    }
+  }
+}
