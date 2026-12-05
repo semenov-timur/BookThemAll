@@ -1,0 +1,76 @@
+T2.8. Предварительная сверка процедурных функций Python, 2026-12-19
+Среда: macOS 26.3, arm64, Python 3.14.7, отдельное prototype/.venv
+Версия booking.py (Git blob SHA): 84ad89a2968c81ec14692e8bd51562b50b00682e
+Вход: scenarios/base.json и scenarios/cases.json, 23 независимых обязательных случая уровня Python, 49 шагов; 7 дополнительных проверок.
+Перед каждым случаем: глубокая копия базового состояния, замена полей setup, передача тестовых часов.
+Для чтения списка идентификаторы нормализованы из возвращённых копий записей. Сверены коды, данные и всё состояние, включая отсутствие изменений при отказе.
+Путь до корня проекта в выводе обезличен. Временный проверочный файл находится в /tmp. Постоянный набор pytest и его повторный прогон относятся к T2.10.
+
+$ prototype/.venv/bin/python --version
+Python 3.14.7
+Код завершения: 0
+
+$ prototype/.venv/bin/python -m pip check --disable-pip-version-check
+No broken requirements found.
+Код завершения: 0
+
+$ prototype/.venv/bin/python -m pytest --version
+pytest 9.2.0
+Код завершения: 0
+
+$ prototype/.venv/bin/python -m ruff --version
+ruff 0.17.8
+Код завершения: 0
+
+$ prototype/.venv/bin/python -m pytest -v /tmp/test_bookthemall_t28.py
+============================= test session starts ==============================
+platform darwin -- Python 3.14.7, pytest-9.2.0, pluggy-1.7.0 -- <корень проекта>/prototype/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /tmp
+collecting ... collected 30 items
+
+../../../../tmp/test_bookthemall_t28.py::test_common_case[S1] PASSED     [  3%]
+../../../../tmp/test_bookthemall_t28.py::test_common_case[S2] PASSED     [  6%]
+../../../../tmp/test_bookthemall_t28.py::test_common_case[S3.1] PASSED   [ 10%]
+../../../../tmp/test_bookthemall_t28.py::test_common_case[S3.2] PASSED   [ 13%]
+../../../../tmp/test_bookthemall_t28.py::test_common_case[S4] PASSED     [ 16%]
+../../../../tmp/test_bookthemall_t28.py::test_common_case[S5] PASSED     [ 20%]
+../../../../tmp/test_bookthemall_t28.py::test_common_case[S6] PASSED     [ 23%]
+../../../../tmp/test_bookthemall_t28.py::test_common_case[S9] PASSED     [ 26%]
+../../../../tmp/test_bookthemall_t28.py::test_common_case[S10.1] PASSED  [ 30%]
+../../../../tmp/test_bookthemall_t28.py::test_common_case[S10.2] PASSED  [ 33%]
+../../../../tmp/test_bookthemall_t28.py::test_common_case[S10.3] PASSED  [ 36%]
+../../../../tmp/test_bookthemall_t28.py::test_common_case[S10.4] PASSED  [ 40%]
+../../../../tmp/test_bookthemall_t28.py::test_common_case[S10.6] PASSED  [ 43%]
+../../../../tmp/test_bookthemall_t28.py::test_common_case[S11.1] PASSED  [ 46%]
+../../../../tmp/test_bookthemall_t28.py::test_common_case[S11.2] PASSED  [ 50%]
+../../../../tmp/test_bookthemall_t28.py::test_common_case[S11.3] PASSED  [ 53%]
+../../../../tmp/test_bookthemall_t28.py::test_common_case[S11.4] PASSED  [ 56%]
+../../../../tmp/test_bookthemall_t28.py::test_common_case[S11.5] PASSED  [ 60%]
+../../../../tmp/test_bookthemall_t28.py::test_common_case[S12.1] PASSED  [ 63%]
+../../../../tmp/test_bookthemall_t28.py::test_common_case[S12.2] PASSED  [ 66%]
+../../../../tmp/test_bookthemall_t28.py::test_common_case[S14.1] PASSED  [ 70%]
+../../../../tmp/test_bookthemall_t28.py::test_common_case[S14.2] PASSED  [ 73%]
+../../../../tmp/test_bookthemall_t28.py::test_common_case[S15] PASSED    [ 76%]
+../../../../tmp/test_bookthemall_t28.py::test_repeat_after_catalog_change_and_past_cancellation PASSED [ 80%]
+../../../../tmp/test_bookthemall_t28.py::test_invalid_inputs_leave_state_unchanged PASSED [ 83%]
+../../../../tmp/test_bookthemall_t28.py::test_scope_and_copies PASSED    [ 86%]
+../../../../tmp/test_bookthemall_t28.py::test_empty_collections_and_unique_sorted_slots PASSED [ 90%]
+../../../../tmp/test_bookthemall_t28.py::test_overnight_shift_and_local_date PASSED [ 93%]
+../../../../tmp/test_bookthemall_t28.py::test_key_is_scoped_to_client PASSED [ 96%]
+../../../../tmp/test_bookthemall_t28.py::test_preimplementation_example PASSED [100%]
+
+============================== 30 passed in 0.02s ==============================
+Код завершения: 0
+
+$ prototype/.venv/bin/python -m ruff check prototype
+All checks passed!
+Код завершения: 0
+
+$ prototype/.venv/bin/python -m ruff check --select E,F,I --line-length 79 prototype
+All checks passed!
+Код завершения: 0
+
+$ prototype/.venv/bin/python -m ruff format --check --line-length 79 prototype
+1 file already formatted
+Код завершения: 0
