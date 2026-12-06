@@ -1,0 +1,101 @@
+T3.4. Проверка прикладных алгоритмов Java, 2026-12-19
+Среда macOS 26.3 (arm64), Temurin 17.0.20.1, Spring Boot 4.2.0,
+Maven 3.10.3, JUnit Jupiter 6.1.3.
+Исходное состояние общего базового примера: 2030-01-15 09:00 Europe/Moscow,
+P1 клиента C1 у A на 10:30–11:00, три клиента, два специалиста, две услуги.
+В тестах задан Clock.fixed с UTC, отдельно передан Europe/Moscow.
+Каждый независимый тест восстанавливает состояние хранилища.
+В T3.4 контрольные данные заданы непосредственно в JUnit; загрузка общего
+JSON и сопоставление всех обязательных результатов предусмотрены T3.5.
+
+Из backend/ при JAVA_HOME на JDK 17, MAVEN_USER_HOME="$PWD/.local/maven":
+$ ./mvnw -o -B -ntp -Dmaven.repo.local="$MAVEN_USER_HOME/repository" -Dtest=BookingApplicationServiceTests test
+Предварительная проверка восьми тестов:
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+
+После дополнения проверок длительности и порядка списка:
+$ ./mvnw -o -B -ntp -Dmaven.repo.local="$MAVEN_USER_HOME/repository" clean verify
+[INFO] Compiling 21 source files with javac [debug parameters release 17] to target/classes
+[INFO] Compiling 5 source files with javac [debug parameters release 17] to target/test-classes
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 22.31 s -- in ru.bookthemall.backend.BookThemAllBackendApplicationTests
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.185 s -- in ru.bookthemall.backend.WebInfrastructureTests
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.013 s -- in ru.bookthemall.backend.persistence.InMemoryBookingRepositoryTests
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.020 s -- in ru.bookthemall.backend.application.BookingApplicationServiceTests
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.029 s -- in ru.bookthemall.backend.domain.DomainModelTests
+[INFO] Tests run: 26, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+
+10 тестов прикладного класса прошли:
+- searchAndConfirmationPreserveExpectedState: S1, S2, S3.1, каталог; 3/1
+  свободных начал, P2 11:00–12:00, список C2, P1 без изменений.
+- overlapRejectsWithoutMutationAndDifferentSpecialistSucceeds: S4,
+  S14.1; конфликт у A, у Б создана P2, отклонённые запросы не меняют
+  состояние, идентификатор 2 выделен при успехе.
+- ownerIsolationAndRepeatedCancellationRetainFirstTimestamp: S5, S6;
+  одинаковые NOT_FOUND и сообщение, CANCELLED с первой отменой 09:00,
+  после повторной отмены в 09:05 свободны четыре начала.
+- invalidInputsAndBoundaryTimesLeaveInitialState: S9, S10 и S11;
+  отказ при неверном вводе, недоступной услуге, нарушении шага,
+  выходе за границы, начале сейчас и отмене начавшегося приёма;
+  пустой день; неизменность P1 и отсутствие новых записей.
+- replayReturnsOriginalIdentityEvenAfterCancellationAndStart: S12.1,
+  S12.2; повтор через абсолютный момент и другой offset, конфликт
+  параметров ключа, сохранение текущего CANCELLED при повторе после
+  начала, другой клиент может использовать тот же ключ.
+- catalogFiltersInactiveRowsButExistingHistoryKeepsNamesAndBounds:
+  S11, фильтрация неактивных данных и доступ к прежним названиям и
+  согласованным границам записи, повтор исходной команды.
+- newDurationAffectsSearchAndNewBookingOnly: S3.2; изменённая активная
+  длительность 60 минут, P1 и её повтор сохраняют 10:30–11:00,
+  новая P2 на 11:00–12:00.
+- ownListSortsByInstantAndIdIndependentlyOfInsertionOrder: сортировка
+  собственных записей как [3, 2, 4] при совпадении начала двух записей,
+  при наступлении начала ID 3 перемещён в историю.
+- crossMidnightGridUsesOrganizationDateAndDeduplicatesOverlappingWork:
+  пять начал от 00:15 до 02:15 в локальную дату, без дублей,
+  начало 00:00 вне сетки отклонено.
+- independentParallelCommandsDoNotOverlapAndSameKeyReplays: два
+  потока в памяти; CREATED/SLOT_TAKEN при независимых ключах,
+  CREATED/REPLAYED при одинаковом ключе, единственная новая запись
+  при каждом независимом прогоне.
+Проверки включают сравнение сохранённых Appointment со всеми полями.
+Вызовы выполнялись через методы прикладного класса, реализующего два
+интерфейса и использующего внедрённые порты, без вызова Python. Проверка настоящих транзакций PostgreSQL
+и фактических HTTP запросов относится к дальнейшим задачам.
+
+Из корня проекта:
+$ prototype/.venv/bin/python -m pytest -q prototype/tests
+..................................                                       [100%]
+34 passed in 0.10s
+$ prototype/.venv/bin/python -m ruff check prototype
+All checks passed!
+$ prototype/.venv/bin/python -m ruff check --select E,F,I --line-length 79 prototype
+All checks passed!
+
+Сверка обновлённой UML временной программой по выводу javap -p:
+UML: 27/27 types; 53 operations, 62 fields, 4 enum values; 5 realizations, 4 generalizations.
+All depicted declarations and relationships checked against javap.
+$ /Applications/draw.io.app/Contents/MacOS/draw.io --export --format png --scale 2 --output docs/diagrams/uml-classes.png docs/diagrams/uml-classes.drawio
+Экспорт завершён с кодом 0.
+$ magick identify docs/diagrams/uml-classes.png
+docs/diagrams/uml-classes.png PNG 6128x4716 6128x4716+0+0 8-bit sRGB 3.01951MiB
+Визуально сверены границы блоков, подписи, линии реализаций и обобщений.
+
+Согласование полей DTO с обязательными полями OpenAPI (javap -p):
+Service: 3 required fields match compiled DTO
+Specialist: 2 required fields match compiled DTO
+Slot: 2 required fields match compiled DTO
+AvailableSlots: 2 required fields match compiled DTO
+Appointment: 10 required fields match compiled DTO
+Всего 19 полей пяти типов, сериализация HTTP относится к T3.6.
+
+Версии файлов (Git blob SHA):
+7078d1ab7c293b121919e1af721d7b40d20e673d  backend/src/main/java/ru/bookthemall/backend/application/AvailabilityService.java
+db25dd2a0ac14ca95517f7195242b2896e0129de  backend/src/main/java/ru/bookthemall/backend/application/BookingService.java
+efe0c26d475edc3c2b57137aa81112a331243470  backend/src/main/java/ru/bookthemall/backend/application/BookingApplicationService.java
+274f2b911a1c82daa6bc4d16e8a2c5deccea3f62  backend/src/test/java/ru/bookthemall/backend/application/BookingApplicationServiceTests.java
+2456c163e506b6eb0b7b27f7931567f366c1eb71  docs/diagrams/uml-classes.drawio
+7cc14b783e566ca7679c245719afba667bd38aee  docs/diagrams/uml-classes.png
+05ec44ed42e8d3b349b37a511d511b5ac78b97f1  docs/api/openapi.yaml
+584db3b3a1ee987cfc1a6cd9470be70bcabc5b1e  backend/src/main/java/ru/bookthemall/backend/ports/AppointmentRepository.java

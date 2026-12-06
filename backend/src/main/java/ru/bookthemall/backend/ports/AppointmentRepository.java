@@ -17,8 +17,9 @@ public interface AppointmentRepository {
   List<Appointment> findConfirmedBySpecialistId(long specialistId);
 
   /**
-   * Добавляет новую подтверждённую запись с выделением идентификатора.
-   * Конфликт занятого ключа или пересечения должен оставлять состояние прежним.
+   * Атомарно добавляет новую подтверждённую запись с выделением идентификатора.
+   * Проверка занятого ключа предшествует проверке пересечения. При любом конфликте
+   * состояние должно оставаться прежним.
    */
   Appointment addConfirmed(
       long clientId, long specialistId, long serviceId,

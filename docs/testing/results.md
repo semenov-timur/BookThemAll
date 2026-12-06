@@ -99,3 +99,22 @@
 | T3.3 / смежные проверки | Автономный `./mvnw -o -B -ntp -Dmaven.repo.local="$MAVEN_USER_HOME/repository" test`, pytest и Ruff | Сохраняются результаты модели и прототипа | BUILD SUCCESS, 16 Java-тестов, 34 Python-теста, Ruff без замечаний | Пройдено |
 
 Доказательство — [вывод T3.3](../evidence/t3-3-openapi.txt). Выполнена проверка документа и моделей ожидаемых HTTP-сообщений. Сетевые запросы, проверки фактических прав, транзакций и конкуренции относятся к T3.6 и этапу 4.
+
+## Проверка прикладных операций Java в памяти
+
+Дата 2026-12-19. Среда macOS 26.3 (arm64), Temurin 17.0.20.1, Spring Boot 4.2.0, Maven 3.10.3, JUnit Jupiter 6.1.3. Версия BookingApplicationService по Git blob SHA — `efe0c26d475edc3c2b57137aa81112a331243470`. Остальные проверенные файлы и версии приведены в [доказательстве T3.4](../evidence/t3-4-application.txt). Состояние задаётся заново для каждого JUnit-теста по базовому примеру, часы фиксированы, зона Europe/Moscow.
+
+| ID | Действие | Ожидаемый результат | Фактический результат | Статус |
+|---|---|---|---|---|
+| T3.4 / S1, S2, S3.1 | `searchAndConfirmationPreserveExpectedState` | Каталог активен, 3 получасовых и 1 часовой интервал, P2 с 11:00–12:00 видна только C2 | Слоты, DTO и полные записи совпали; исходная P1 сохранена | Пройдено |
+| T3.4 / S4, S14.1 | `overlapRejectsWithoutMutationAndDifferentSpecialistSucceeds` | Пересечение у А отклонено, запись того же времени у Б допустима | SLOT_TAKEN без мутации, P2 у Б получила ID 2 | Пройдено |
+| T3.4 / S5, S6 | `ownerIsolationAndRepeatedCancellationRetainFirstTimestamp` | Одинаковый NOT_FOUND, сохранены границы и первый момент отмены, освобождено время | Код и сообщение совпали, обе отмены дали одинаковую запись CANCELLED, 4 начала | Пройдено |
+| T3.4 / S9, S10, S11 | `invalidInputsAndBoundaryTimesLeaveInitialState`, `catalogFiltersInactiveRowsButExistingHistoryKeepsNamesAndBounds` | Отказы для неверного ввода, нарушенных границ, недоступных элементов; история сохраняет прежние границы, в DTO есть названия | INVALID_INPUT; отсутствие мутаций, фильтрация и повтор исходной команды подтверждены | Пройдено |
+| T3.4 / S12, S3.2 | `replayReturnsOriginalIdentityEvenAfterCancellationAndStart`, `newDurationAffectsSearchAndNewBookingOnly` | Повтор возвращает ту же запись и статус, другой payload даёт конфликт, новая длительность действует только на новые интервалы | REPLAYED с прежним ID и текущим CANCELLED после отмены, IDEMPOTENCY_CONFLICT, новые границы 11:00–12:00 при сохранении P1 | Пройдено |
+| T3.4 / R2, R6, R7 | `crossMidnightGridUsesOrganizationDateAndDeduplicatesOverlappingWork`, `ownListSortsByInstantAndIdIndependentlyOfInsertionOrder` | Начала на локальную дату по сетке от начала рабочего отрезка без дублей; собственный список по моменту и ID | 5 начал с 00:15 до 02:15, начало 00:00 отклонено; порядок ID 3, 2, 4, при наступлении начала ID 3 в истории | Пройдено |
+| T3.4 / R4, R5 (в памяти) | `independentParallelCommandsDoNotOverlapAndSameKeyReplays` | Два независимых потока — CREATED/SLOT_TAKEN; два повтора одного ключа — CREATED/REPLAYED; сохранена одна новая запись в обоих прогонах | Все коды и состояния совпали | Пройдено |
+| T3.4 / сборка и смежные проверки | `./mvnw -o -B -ntp -Dmaven.repo.local="$MAVEN_USER_HOME/repository" clean verify`, pytest и Ruff | 10 прикладных Java-тестов и 16 прежних, 34 Python-теста, чистая сборка | BUILD SUCCESS, 26 tests, 0 failures, 0 errors, 0 skipped; 34 passed, All checks passed | Пройдено |
+| T3.4 / контракт | Сверка полей пяти скомпилированных DTO с required в OpenAPI | Все обязательные поля представлены, внутренние данные не включены | Совпали все 19 полей пяти типов | Пройдено |
+| T3.4 / UML | Повторная сверка XML с javap -p, экспорт и визуальный просмотр PNG | Соответствие фактическим типам и сигнатурам, новые связи реализации | 27/27 типов, 53 сигнатуры, 62 поля, 4 значения перечислений, 5 реализаций и 4 обобщения; 6128 × 4716 | Пройдено |
+
+Доказательство — [вывод T3.4](../evidence/t3-4-application.txt). Штатные отказы проверены по прикладным исключениям и состоянию. Конкуренция исследована в памяти. Параметризованная загрузка общего JSON, HTTP и реальные испытания PostgreSQL остаются самостоятельными задачами T3.5–T3.6 и этапа 4.
