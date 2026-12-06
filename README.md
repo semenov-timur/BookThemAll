@@ -6,7 +6,7 @@
 
 ## Состояние проекта
 
-Подготовительный, исследовательский и аналитический этапы завершены. Подготовлены [контекстная модель IDEF0 A-0](docs/diagrams/idef0-context.png), её [декомпозиция A0](docs/diagrams/idef0-decomposition.png), [логическая ER-модель](docs/diagrams/er-logical.png), блок-схемы и процедурный прототип Python с 34 успешно пройденными тестами. На третьем этапе созданы каркас [серверного модуля](backend/pom.xml) и [объектная модель Java](docs/diagrams/uml-classes.png), реализованы прикладные операции записи в памяти, проверены сборка и 26 JUnit-тестов.
+Подготовительный, исследовательский и аналитический этапы завершены. Подготовлены [контекстная модель IDEF0 A-0](docs/diagrams/idef0-context.png), её [декомпозиция A0](docs/diagrams/idef0-decomposition.png), [логическая ER-модель](docs/diagrams/er-logical.png), блок-схемы и процедурный прототип Python с 34 успешно пройденными тестами. На третьем этапе созданы каркас [серверного модуля](backend/pom.xml) и [объектная модель Java](docs/diagrams/uml-classes.png), реализованы прикладные операции записи в памяти, 49 JUnit-тестов пройдены, 2 сценария опционального переноса пропущены. Фактические ответы и состояния Java и Python совпали во всех 49 шагах 23 общих случаев.
 
 - [План разработки](PLAN.md) — этапы, правила и контрольные сценарии.
 - [Требования](docs/requirements.md) — участники, границы, матрица R1–R9 и критерии приёмки.
@@ -140,4 +140,18 @@ Tomcat выбирает свободный порт и выводит его в 
 
 Контракт фиксирует JSON-поля, положительные числовые идентификаторы, ISO-даты и моменты с явным смещением, заголовки служебной аутентификации и идемпотентности, ответы и ошибки. Для просмотра собственных записей предусмотрен параметр `scope=future|history`. Схемы и примеры проверены валидатором OpenAPI 0.9.0 и JSON Schema 2020-12 в отдельном временном окружении. Результаты и условия проверки зафиксированы в [протоколе T3.3](docs/evidence/t3-3-openapi.txt). HTTP-вызовы операций бронирования будут проверяться после создания контроллеров.
 
-Прикладные операции в памяти проверяются набором [BookingApplicationServiceTests](backend/src/test/java/ru/bookthemall/backend/application/BookingApplicationServiceTests.java). В автономной чистой сборке Maven выполнены 26 JUnit-тестов, из них 10 прикладных, включая проверку состояния после отказов и две параллельные команды в памяти. [Протокол T3.4](docs/evidence/t3-4-application.txt) содержит результат и сверку UML. Общий параметризованный прогон JSON и проверка конкурентных транзакций PostgreSQL предусмотрены в следующих задачах.
+Прикладные операции в памяти проверяются набором [BookingApplicationServiceTests](backend/src/test/java/ru/bookthemall/backend/application/BookingApplicationServiceTests.java). В автономной чистой сборке Maven выполнены 26 JUnit-тестов, из них 10 прикладных, включая проверку состояния после отказов и две параллельные команды в памяти. [Протокол T3.4](docs/evidence/t3-4-application.txt) содержит результат и сверку UML. Проверка конкурентных транзакций PostgreSQL предусмотрена на этапе интеграции.
+
+В [SharedScenarioTests](backend/src/test/java/ru/bookthemall/backend/application/SharedScenarioTests.java) параметризованно загружаются общие `base.json` и `cases.json`. Maven копирует их из `scenarios/` в ресурсы тестов. Для выборочного автономного прогона на macOS из корня проекта выполнена команда:
+
+```sh
+(
+  cd backend
+  export JAVA_HOME="$(/usr/libexec/java_home -v 17)"
+  export PATH="$JAVA_HOME/bin:$PATH"
+  export MAVEN_USER_HOME="$PWD/.local/maven"
+  ./mvnw -o -B -ntp -Dmaven.repo.local="$MAVEN_USER_HOME/repository" -Dtest=SharedScenarioTests test
+)
+```
+
+В чистой копии серверного модуля и общих JSON получена та же трассировка 49 шагов, включая фактически возвращённые ID. S8 и S19 помечены пропущенными до согласования переноса R9. В полной автономной сборке Maven — 49 пройденных тестов и 2 пропуска, ошибки отсутствуют. [Протокол и трассировка T3.5](docs/evidence/t3-5-shared-scenarios.txt).

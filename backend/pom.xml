@@ -39,6 +39,19 @@
 	</dependencies>
 
 	<build>
+		<testResources>
+			<testResource>
+				<directory>src/test/resources</directory>
+			</testResource>
+			<testResource>
+				<directory>${project.basedir}/../scenarios</directory>
+				<targetPath>scenarios</targetPath>
+				<includes>
+					<include>base.json</include>
+					<include>cases.json</include>
+				</includes>
+			</testResource>
+		</testResources>
 		<plugins>
 			<plugin>
 				<groupId>org.springframework.boot</groupId>

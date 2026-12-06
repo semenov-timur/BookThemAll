@@ -1,0 +1,162 @@
+T3.5. Параметризованная проверка общих сценариев, 2026-12-19
+Среда macOS 26.3 (arm64), Temurin 17.0.20.1, Spring Boot 4.2.0,
+Maven 3.10.3, JUnit Jupiter 6.1.3, Jackson 3.1.8 (из зависимостей
+Spring Boot), Python 3.14.7, pytest 9.2.0, Ruff 0.17.8.
+
+До исполнения из cases.json подсчитаны:
+25 случаев checks: java, 23 обязательных и два опциональных
+S8/S19 (перенос R9, 4 шага). Обязательные случаи: 49 шагов,
+18 OK, 8 CREATED, 3 REPLAYED, 15 INVALID_INPUT, 2 NOT_FOUND,
+2 SLOT_TAKEN, 1 IDEMPOTENCY_CONFLICT; 38 unchanged, 11 полных снимков.
+Состав обязательных случаев Python и Java одинаков.
+Фикстуры прочитаны из тестовых ресурсов Maven.
+Перед каждым случаем заново загружена база, setup заменяет поля.
+На каждом шаге Clock.fixed установлен в заданную зону и момент,
+при наличии now часы меняются для следующих действий.
+Новому логическому ID назначается фактически полученный ID один раз.
+REPLAYED дополнительно сверяется с ранее привязанным числовым ID.
+Сравниваются ответы без http_status, все поля состояния записей,
+владельцы, история, действующие записи по специалистам, DTO ответов
+и окончание каждого возвращённого свободного интервала.
+Проверки HTTP и транзакций PostgreSQL здесь не выполнялись.
+
+Команды из backend/ с JAVA_HOME на JDK 17 и MAVEN_USER_HOME="$PWD/.local/maven":
+$ ./mvnw -o -B -ntp -Dmaven.repo.local="$MAVEN_USER_HOME/repository" -Dtest=SharedScenarioTests test
+[INFO] Tests run: 25, Failures: 0, Errors: 0, Skipped: 2
+[INFO] BUILD SUCCESS
+$ ./mvnw -o -B -ntp -Dmaven.repo.local="$MAVEN_USER_HOME/repository" clean verify
+[INFO] Compiling 21 source files with javac [debug parameters release 17] to target/classes
+[INFO] Compiling 6 source files with javac [debug parameters release 17] to target/test-classes
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 21.89 s -- in ru.bookthemall.backend.BookThemAllBackendApplicationTests
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.176 s -- in ru.bookthemall.backend.WebInfrastructureTests
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.010 s -- in ru.bookthemall.backend.persistence.InMemoryBookingRepositoryTests
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.019 s -- in ru.bookthemall.backend.application.BookingApplicationServiceTests
+[WARNING] Tests run: 25, Failures: 0, Errors: 0, Skipped: 2, Time elapsed: 0.062 s -- in ru.bookthemall.backend.application.SharedScenarioTests
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.017 s -- in ru.bookthemall.backend.domain.DomainModelTests
+[INFO] Tests run: 51, Failures: 0, Errors: 0, Skipped: 2
+[INFO] BUILD SUCCESS
+
+Выборочный повтор в чистой временной копии backend/src, pom.xml,
+mvnw, mvnw.cmd, .mvn и двух файлов из scenarios с тем же кэшем Maven:
+[INFO] Compiling 21 source files with javac [debug parameters release 17] to target/classes
+[INFO] Copying 2 resources from ../scenarios to target/test-classes/scenarios
+[INFO] Compiling 6 source files with javac [debug parameters release 17] to target/test-classes
+[WARNING] Tests run: 25, Failures: 0, Errors: 0, Skipped: 2, Time elapsed: 0.180 s -- in ru.bookthemall.backend.application.SharedScenarioTests
+[INFO] Tests run: 25, Failures: 0, Errors: 0, Skipped: 2
+[INFO] BUILD SUCCESS
+Получены 49 идентичных трассировок, включая числовые ID.
+В JUnit XML два пропуска: параметры 8 и 25, соответствующие S8 и S19.
+Сверка classpath ресурсов с оригинальными JSON: побайтное совпадение.
+Проверка JAR: scenarios/base.json, scenarios/cases.json и класс
+SharedScenarioTests отсутствуют в производственном артефакте.
+
+Из корня проекта:
+$ prototype/.venv/bin/python -m pytest -v prototype/tests
+============================== 34 passed in 0.11s ==============================
+$ prototype/.venv/bin/python -m ruff check prototype
+All checks passed!
+$ prototype/.venv/bin/python -m ruff check --select E,F,I --line-length 79 prototype
+All checks passed!
+
+Прямая сверка временной программой:
+PYTHONPATH="$PWD" prototype/.venv/bin/python /tmp/bookthemall-t35-compare.py /tmp/bookthemall-t35-maven.txt
+Для Python воссозданы все независимые обязательные случаи.
+Вызваны существующие execute_step и normalize_result из test_booking.py.
+Для каждого шага сравнивались фактический ответ Python, ожидаемый
+ответ JSON и фактическая трассировка Java. Состояние Python сравнивалось
+полностью с фактическим нормализованным состоянием Java и ожиданием.
+Для каждого REPLAYED отдельно сопоставлены ID первой/исходной записи
+с фактически возвращёнными ID обеих реализаций.
+COMPARE S1: 1 steps; actual responses and complete states match.
+COMPARE S2: 1 steps; actual responses and complete states match.
+COMPARE S3.1: 2 steps; actual responses and complete states match.
+REPLAY S3.2 step 4: Python ID P1, Java ID 1; same IDs retained.
+COMPARE S3.2: 4 steps; actual responses and complete states match.
+COMPARE S4: 2 steps; actual responses and complete states match.
+COMPARE S5: 2 steps; actual responses and complete states match.
+COMPARE S6: 3 steps; actual responses and complete states match.
+COMPARE S9: 4 steps; actual responses and complete states match.
+COMPARE S10.1: 1 steps; actual responses and complete states match.
+COMPARE S10.2: 1 steps; actual responses and complete states match.
+COMPARE S10.3: 1 steps; actual responses and complete states match.
+COMPARE S10.4: 1 steps; actual responses and complete states match.
+COMPARE S10.6: 3 steps; actual responses and complete states match.
+COMPARE S11.1: 2 steps; actual responses and complete states match.
+COMPARE S11.2: 2 steps; actual responses and complete states match.
+COMPARE S11.3: 3 steps; actual responses and complete states match.
+COMPARE S11.4: 2 steps; actual responses and complete states match.
+COMPARE S11.5: 2 steps; actual responses and complete states match.
+REPLAY S12.1 step 2: Python ID P2, Java ID 2; same IDs retained.
+COMPARE S12.1: 3 steps; actual responses and complete states match.
+REPLAY S12.2 step 3: Python ID P2, Java ID 2; same IDs retained.
+COMPARE S12.2: 3 steps; actual responses and complete states match.
+COMPARE S14.1: 1 steps; actual responses and complete states match.
+COMPARE S14.2: 1 steps; actual responses and complete states match.
+COMPARE S15: 4 steps; actual responses and complete states match.
+Matched 23 cases, 49 steps, 3 verified replays.
+Codes: {'CREATED': 8, 'IDEMPOTENCY_CONFLICT': 1, 'INVALID_INPUT': 15, 'NOT_FOUND': 2, 'OK': 18, 'REPLAYED': 3, 'SLOT_TAKEN': 2}
+States: {'full': 11, 'unchanged': 38}
+
+SHA-256 фикстур до и после проверки совпали:
+de262d8cf5918df399794310c4a60f58d8efc30b673d6f91d2f6790685cfb146  scenarios/base.json
+47394856f890ac1a1667cf7ec69d5a45ee2870214a412747318d6199178bda5c  scenarios/cases.json
+
+Версии проверенных файлов (Git blob SHA):
+686f9f8e212f9dad1e585dec52babede0384bb28  backend/pom.xml
+5c239e9e4080b6698be59656022a17b4a38952cb  backend/src/test/java/ru/bookthemall/backend/application/SharedScenarioTests.java
+8582733c4a469fc25642ee6d037b5b987c623053  scenarios/base.json
+e4efb1f1996c8172693542da9b37cd1b9b0cd48c  scenarios/cases.json
+efe0c26d475edc3c2b57137aa81112a331243470  backend/src/main/java/ru/bookthemall/backend/application/BookingApplicationService.java
+84ad89a2968c81ec14692e8bd51562b50b00682e  prototype/booking.py
+3feafd199193027a04701093a8564ab0b0acb3e7  prototype/tests/test_booking.py
+
+Фактическая трассировка JUnit из итоговой автономной сборки:
+SCENARIO {"case":"S1","step":1,"result":{"code":"OK","timezone":"Europe/Moscow","starts_at":["2030-01-15T10:00:00+03:00","2030-01-15T11:00:00+03:00","2030-01-15T11:30:00+03:00"]},"appointments":[{"id":"P1","client_id":"C1","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T10:30:00+03:00","ends_at":"2030-01-15T11:00:00+03:00","status":"CONFIRMED","created_at":"2030-01-15T08:00:00+03:00","cancelled_at":null,"request_key":"initial-p1"}]}
+SCENARIO {"case":"S2","step":1,"result":{"code":"OK","timezone":"Europe/Moscow","starts_at":["2030-01-15T11:00:00+03:00"]},"appointments":[{"id":"P1","client_id":"C1","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T10:30:00+03:00","ends_at":"2030-01-15T11:00:00+03:00","status":"CONFIRMED","created_at":"2030-01-15T08:00:00+03:00","cancelled_at":null,"request_key":"initial-p1"}]}
+SCENARIO {"case":"S3.1","step":1,"result":{"code":"CREATED","appointment_id":"P2","status":"CONFIRMED"},"numeric_appointment_id":2,"appointments":[{"id":"P1","client_id":"C1","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T10:30:00+03:00","ends_at":"2030-01-15T11:00:00+03:00","status":"CONFIRMED","created_at":"2030-01-15T08:00:00+03:00","cancelled_at":null,"request_key":"initial-p1"},{"id":"P2","client_id":"C2","specialist_id":"A","service_id":"U60","starts_at":"2030-01-15T11:00:00+03:00","ends_at":"2030-01-15T12:00:00+03:00","status":"CONFIRMED","created_at":"2030-01-15T09:00:00+03:00","cancelled_at":null,"request_key":"S3-create"}]}
+SCENARIO {"case":"S3.1","step":2,"result":{"code":"OK","appointment_ids":["P2"]},"appointments":[{"id":"P1","client_id":"C1","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T10:30:00+03:00","ends_at":"2030-01-15T11:00:00+03:00","status":"CONFIRMED","created_at":"2030-01-15T08:00:00+03:00","cancelled_at":null,"request_key":"initial-p1"},{"id":"P2","client_id":"C2","specialist_id":"A","service_id":"U60","starts_at":"2030-01-15T11:00:00+03:00","ends_at":"2030-01-15T12:00:00+03:00","status":"CONFIRMED","created_at":"2030-01-15T09:00:00+03:00","cancelled_at":null,"request_key":"S3-create"}]}
+SCENARIO {"case":"S3.2","step":1,"result":{"code":"OK","timezone":"Europe/Moscow","starts_at":["2030-01-15T11:00:00+03:00"]},"appointments":[{"id":"P1","client_id":"C1","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T10:30:00+03:00","ends_at":"2030-01-15T11:00:00+03:00","status":"CONFIRMED","created_at":"2030-01-15T08:00:00+03:00","cancelled_at":null,"request_key":"initial-p1"}]}
+SCENARIO {"case":"S3.2","step":2,"result":{"code":"OK","timezone":"Europe/Moscow","starts_at":["2030-01-15T11:00:00+03:00"]},"appointments":[{"id":"P1","client_id":"C1","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T10:30:00+03:00","ends_at":"2030-01-15T11:00:00+03:00","status":"CONFIRMED","created_at":"2030-01-15T08:00:00+03:00","cancelled_at":null,"request_key":"initial-p1"}]}
+SCENARIO {"case":"S3.2","step":3,"result":{"code":"OK","appointment_ids":["P1"]},"appointments":[{"id":"P1","client_id":"C1","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T10:30:00+03:00","ends_at":"2030-01-15T11:00:00+03:00","status":"CONFIRMED","created_at":"2030-01-15T08:00:00+03:00","cancelled_at":null,"request_key":"initial-p1"}]}
+SCENARIO {"case":"S3.2","step":4,"result":{"code":"REPLAYED","appointment_id":"P1","status":"CONFIRMED"},"numeric_appointment_id":1,"appointments":[{"id":"P1","client_id":"C1","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T10:30:00+03:00","ends_at":"2030-01-15T11:00:00+03:00","status":"CONFIRMED","created_at":"2030-01-15T08:00:00+03:00","cancelled_at":null,"request_key":"initial-p1"}]}
+SCENARIO {"case":"S4","step":1,"result":{"code":"SLOT_TAKEN"},"appointments":[{"id":"P1","client_id":"C1","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T10:30:00+03:00","ends_at":"2030-01-15T11:00:00+03:00","status":"CONFIRMED","created_at":"2030-01-15T08:00:00+03:00","cancelled_at":null,"request_key":"initial-p1"}]}
+SCENARIO {"case":"S4","step":2,"result":{"code":"CREATED","appointment_id":"P2","status":"CONFIRMED"},"numeric_appointment_id":2,"appointments":[{"id":"P1","client_id":"C1","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T10:30:00+03:00","ends_at":"2030-01-15T11:00:00+03:00","status":"CONFIRMED","created_at":"2030-01-15T08:00:00+03:00","cancelled_at":null,"request_key":"initial-p1"},{"id":"P2","client_id":"C2","specialist_id":"B","service_id":"U30","starts_at":"2030-01-15T10:30:00+03:00","ends_at":"2030-01-15T11:00:00+03:00","status":"CONFIRMED","created_at":"2030-01-15T09:00:00+03:00","cancelled_at":null,"request_key":"S4-B"}]}
+SCENARIO {"case":"S5","step":1,"result":{"code":"NOT_FOUND"},"appointments":[{"id":"P1","client_id":"C1","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T10:30:00+03:00","ends_at":"2030-01-15T11:00:00+03:00","status":"CONFIRMED","created_at":"2030-01-15T08:00:00+03:00","cancelled_at":null,"request_key":"initial-p1"}]}
+SCENARIO {"case":"S5","step":2,"result":{"code":"NOT_FOUND"},"appointments":[{"id":"P1","client_id":"C1","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T10:30:00+03:00","ends_at":"2030-01-15T11:00:00+03:00","status":"CONFIRMED","created_at":"2030-01-15T08:00:00+03:00","cancelled_at":null,"request_key":"initial-p1"}]}
+SCENARIO {"case":"S6","step":1,"result":{"code":"OK","appointment_id":"P1","status":"CANCELLED"},"numeric_appointment_id":1,"appointments":[{"id":"P1","client_id":"C1","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T10:30:00+03:00","ends_at":"2030-01-15T11:00:00+03:00","status":"CANCELLED","created_at":"2030-01-15T08:00:00+03:00","cancelled_at":"2030-01-15T09:00:00+03:00","request_key":"initial-p1"}]}
+SCENARIO {"case":"S6","step":2,"result":{"code":"OK","appointment_id":"P1","status":"CANCELLED"},"numeric_appointment_id":1,"appointments":[{"id":"P1","client_id":"C1","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T10:30:00+03:00","ends_at":"2030-01-15T11:00:00+03:00","status":"CANCELLED","created_at":"2030-01-15T08:00:00+03:00","cancelled_at":"2030-01-15T09:00:00+03:00","request_key":"initial-p1"}]}
+SCENARIO {"case":"S6","step":3,"result":{"code":"OK","timezone":"Europe/Moscow","starts_at":["2030-01-15T10:00:00+03:00","2030-01-15T10:30:00+03:00","2030-01-15T11:00:00+03:00","2030-01-15T11:30:00+03:00"]},"appointments":[{"id":"P1","client_id":"C1","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T10:30:00+03:00","ends_at":"2030-01-15T11:00:00+03:00","status":"CANCELLED","created_at":"2030-01-15T08:00:00+03:00","cancelled_at":"2030-01-15T09:00:00+03:00","request_key":"initial-p1"}]}
+SCENARIO {"case":"S9","step":1,"result":{"code":"INVALID_INPUT"},"appointments":[{"id":"P1","client_id":"C1","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T10:30:00+03:00","ends_at":"2030-01-15T11:00:00+03:00","status":"CONFIRMED","created_at":"2030-01-15T08:00:00+03:00","cancelled_at":null,"request_key":"initial-p1"}]}
+SCENARIO {"case":"S9","step":2,"result":{"code":"INVALID_INPUT"},"appointments":[{"id":"P1","client_id":"C1","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T10:30:00+03:00","ends_at":"2030-01-15T11:00:00+03:00","status":"CONFIRMED","created_at":"2030-01-15T08:00:00+03:00","cancelled_at":null,"request_key":"initial-p1"}]}
+SCENARIO {"case":"S9","step":3,"result":{"code":"INVALID_INPUT"},"appointments":[{"id":"P1","client_id":"C1","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T10:30:00+03:00","ends_at":"2030-01-15T11:00:00+03:00","status":"CONFIRMED","created_at":"2030-01-15T08:00:00+03:00","cancelled_at":null,"request_key":"initial-p1"}]}
+SCENARIO {"case":"S9","step":4,"result":{"code":"OK","timezone":"Europe/Moscow","starts_at":["2030-01-15T11:00:00+03:00","2030-01-15T11:30:00+03:00"]},"appointments":[{"id":"P1","client_id":"C1","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T10:30:00+03:00","ends_at":"2030-01-15T11:00:00+03:00","status":"CONFIRMED","created_at":"2030-01-15T08:00:00+03:00","cancelled_at":null,"request_key":"initial-p1"}]}
+SCENARIO {"case":"S10.1","step":1,"result":{"code":"INVALID_INPUT"},"appointments":[{"id":"P1","client_id":"C1","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T10:30:00+03:00","ends_at":"2030-01-15T11:00:00+03:00","status":"CONFIRMED","created_at":"2030-01-15T08:00:00+03:00","cancelled_at":null,"request_key":"initial-p1"}]}
+SCENARIO {"case":"S10.2","step":1,"result":{"code":"INVALID_INPUT"},"appointments":[{"id":"P1","client_id":"C1","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T10:30:00+03:00","ends_at":"2030-01-15T11:00:00+03:00","status":"CONFIRMED","created_at":"2030-01-15T08:00:00+03:00","cancelled_at":null,"request_key":"initial-p1"}]}
+SCENARIO {"case":"S10.3","step":1,"result":{"code":"CREATED","appointment_id":"P2","status":"CONFIRMED"},"numeric_appointment_id":2,"appointments":[{"id":"P1","client_id":"C1","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T10:30:00+03:00","ends_at":"2030-01-15T11:00:00+03:00","status":"CONFIRMED","created_at":"2030-01-15T08:00:00+03:00","cancelled_at":null,"request_key":"initial-p1"},{"id":"P2","client_id":"C2","specialist_id":"B","service_id":"U30","starts_at":"2030-01-15T11:30:00+03:00","ends_at":"2030-01-15T12:00:00+03:00","status":"CONFIRMED","created_at":"2030-01-15T09:00:00+03:00","cancelled_at":null,"request_key":"S10-boundary"}]}
+SCENARIO {"case":"S10.4","step":1,"result":{"code":"OK","timezone":"Europe/Moscow","starts_at":[]},"appointments":[{"id":"P1","client_id":"C1","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T10:30:00+03:00","ends_at":"2030-01-15T11:00:00+03:00","status":"CONFIRMED","created_at":"2030-01-15T08:00:00+03:00","cancelled_at":null,"request_key":"initial-p1"}]}
+SCENARIO {"case":"S10.6","step":1,"result":{"code":"OK","timezone":"Europe/Moscow","starts_at":["2030-01-15T10:15:00+03:00","2030-01-15T10:45:00+03:00","2030-01-15T11:15:00+03:00"]},"appointments":[{"id":"P1","client_id":"C1","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T10:30:00+03:00","ends_at":"2030-01-15T11:00:00+03:00","status":"CONFIRMED","created_at":"2030-01-15T08:00:00+03:00","cancelled_at":null,"request_key":"initial-p1"}]}
+SCENARIO {"case":"S10.6","step":2,"result":{"code":"INVALID_INPUT"},"appointments":[{"id":"P1","client_id":"C1","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T10:30:00+03:00","ends_at":"2030-01-15T11:00:00+03:00","status":"CONFIRMED","created_at":"2030-01-15T08:00:00+03:00","cancelled_at":null,"request_key":"initial-p1"}]}
+SCENARIO {"case":"S10.6","step":3,"result":{"code":"CREATED","appointment_id":"P2","status":"CONFIRMED"},"numeric_appointment_id":2,"appointments":[{"id":"P1","client_id":"C1","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T10:30:00+03:00","ends_at":"2030-01-15T11:00:00+03:00","status":"CONFIRMED","created_at":"2030-01-15T08:00:00+03:00","cancelled_at":null,"request_key":"initial-p1"},{"id":"P2","client_id":"C2","specialist_id":"B","service_id":"U30","starts_at":"2030-01-15T10:15:00+03:00","ends_at":"2030-01-15T10:45:00+03:00","status":"CONFIRMED","created_at":"2030-01-15T09:00:00+03:00","cancelled_at":null,"request_key":"S10-shifted-start"}]}
+SCENARIO {"case":"S11.1","step":1,"result":{"code":"INVALID_INPUT"},"appointments":[{"id":"P1","client_id":"C1","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T10:30:00+03:00","ends_at":"2030-01-15T11:00:00+03:00","status":"CONFIRMED","created_at":"2030-01-15T08:00:00+03:00","cancelled_at":null,"request_key":"initial-p1"}]}
+SCENARIO {"case":"S11.1","step":2,"result":{"code":"INVALID_INPUT"},"appointments":[{"id":"P1","client_id":"C1","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T10:30:00+03:00","ends_at":"2030-01-15T11:00:00+03:00","status":"CONFIRMED","created_at":"2030-01-15T08:00:00+03:00","cancelled_at":null,"request_key":"initial-p1"}]}
+SCENARIO {"case":"S11.2","step":1,"result":{"code":"INVALID_INPUT"},"appointments":[{"id":"P1","client_id":"C1","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T10:30:00+03:00","ends_at":"2030-01-15T11:00:00+03:00","status":"CONFIRMED","created_at":"2030-01-15T08:00:00+03:00","cancelled_at":null,"request_key":"initial-p1"}]}
+SCENARIO {"case":"S11.2","step":2,"result":{"code":"INVALID_INPUT"},"appointments":[{"id":"P1","client_id":"C1","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T10:30:00+03:00","ends_at":"2030-01-15T11:00:00+03:00","status":"CONFIRMED","created_at":"2030-01-15T08:00:00+03:00","cancelled_at":null,"request_key":"initial-p1"}]}
+SCENARIO {"case":"S11.3","step":1,"result":{"code":"INVALID_INPUT"},"appointments":[{"id":"P1","client_id":"C1","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T10:30:00+03:00","ends_at":"2030-01-15T11:00:00+03:00","status":"CONFIRMED","created_at":"2030-01-15T08:00:00+03:00","cancelled_at":null,"request_key":"initial-p1"}]}
+SCENARIO {"case":"S11.3","step":2,"result":{"code":"INVALID_INPUT"},"appointments":[{"id":"P1","client_id":"C1","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T10:30:00+03:00","ends_at":"2030-01-15T11:00:00+03:00","status":"CONFIRMED","created_at":"2030-01-15T08:00:00+03:00","cancelled_at":null,"request_key":"initial-p1"}]}
+SCENARIO {"case":"S11.3","step":3,"result":{"code":"OK","timezone":"Europe/Moscow","starts_at":["2030-01-15T10:00:00+03:00","2030-01-15T10:30:00+03:00","2030-01-15T11:00:00+03:00","2030-01-15T11:30:00+03:00"]},"appointments":[{"id":"P1","client_id":"C1","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T10:30:00+03:00","ends_at":"2030-01-15T11:00:00+03:00","status":"CONFIRMED","created_at":"2030-01-15T08:00:00+03:00","cancelled_at":null,"request_key":"initial-p1"}]}
+SCENARIO {"case":"S11.4","step":1,"result":{"code":"OK","timezone":"Europe/Moscow","starts_at":["2030-01-15T11:00:00+03:00"]},"appointments":[{"id":"P1","client_id":"C1","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T10:30:00+03:00","ends_at":"2030-01-15T11:00:00+03:00","status":"CONFIRMED","created_at":"2030-01-15T08:00:00+03:00","cancelled_at":null,"request_key":"initial-p1"}]}
+SCENARIO {"case":"S11.4","step":2,"result":{"code":"INVALID_INPUT"},"appointments":[{"id":"P1","client_id":"C1","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T10:30:00+03:00","ends_at":"2030-01-15T11:00:00+03:00","status":"CONFIRMED","created_at":"2030-01-15T08:00:00+03:00","cancelled_at":null,"request_key":"initial-p1"}]}
+SCENARIO {"case":"S11.5","step":1,"result":{"code":"INVALID_INPUT"},"appointments":[{"id":"P1","client_id":"C1","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T10:30:00+03:00","ends_at":"2030-01-15T11:00:00+03:00","status":"CONFIRMED","created_at":"2030-01-15T08:00:00+03:00","cancelled_at":null,"request_key":"initial-p1"}]}
+SCENARIO {"case":"S11.5","step":2,"result":{"code":"INVALID_INPUT"},"appointments":[{"id":"P1","client_id":"C1","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T10:30:00+03:00","ends_at":"2030-01-15T11:00:00+03:00","status":"CONFIRMED","created_at":"2030-01-15T08:00:00+03:00","cancelled_at":null,"request_key":"initial-p1"}]}
+SCENARIO {"case":"S12.1","step":1,"result":{"code":"CREATED","appointment_id":"P2","status":"CONFIRMED"},"numeric_appointment_id":2,"appointments":[{"id":"P1","client_id":"C1","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T10:30:00+03:00","ends_at":"2030-01-15T11:00:00+03:00","status":"CONFIRMED","created_at":"2030-01-15T08:00:00+03:00","cancelled_at":null,"request_key":"initial-p1"},{"id":"P2","client_id":"C2","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T11:00:00+03:00","ends_at":"2030-01-15T11:30:00+03:00","status":"CONFIRMED","created_at":"2030-01-15T09:00:00+03:00","cancelled_at":null,"request_key":"S12-key"}]}
+SCENARIO {"case":"S12.1","step":2,"result":{"code":"REPLAYED","appointment_id":"P2","status":"CONFIRMED"},"numeric_appointment_id":2,"appointments":[{"id":"P1","client_id":"C1","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T10:30:00+03:00","ends_at":"2030-01-15T11:00:00+03:00","status":"CONFIRMED","created_at":"2030-01-15T08:00:00+03:00","cancelled_at":null,"request_key":"initial-p1"},{"id":"P2","client_id":"C2","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T11:00:00+03:00","ends_at":"2030-01-15T11:30:00+03:00","status":"CONFIRMED","created_at":"2030-01-15T09:00:00+03:00","cancelled_at":null,"request_key":"S12-key"}]}
+SCENARIO {"case":"S12.1","step":3,"result":{"code":"IDEMPOTENCY_CONFLICT"},"appointments":[{"id":"P1","client_id":"C1","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T10:30:00+03:00","ends_at":"2030-01-15T11:00:00+03:00","status":"CONFIRMED","created_at":"2030-01-15T08:00:00+03:00","cancelled_at":null,"request_key":"initial-p1"},{"id":"P2","client_id":"C2","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T11:00:00+03:00","ends_at":"2030-01-15T11:30:00+03:00","status":"CONFIRMED","created_at":"2030-01-15T09:00:00+03:00","cancelled_at":null,"request_key":"S12-key"}]}
+SCENARIO {"case":"S12.2","step":1,"result":{"code":"CREATED","appointment_id":"P2","status":"CONFIRMED"},"numeric_appointment_id":2,"appointments":[{"id":"P1","client_id":"C1","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T10:30:00+03:00","ends_at":"2030-01-15T11:00:00+03:00","status":"CONFIRMED","created_at":"2030-01-15T08:00:00+03:00","cancelled_at":null,"request_key":"initial-p1"},{"id":"P2","client_id":"C2","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T11:00:00+03:00","ends_at":"2030-01-15T11:30:00+03:00","status":"CONFIRMED","created_at":"2030-01-15T09:00:00+03:00","cancelled_at":null,"request_key":"S12-after-cancel"}]}
+SCENARIO {"case":"S12.2","step":2,"result":{"code":"OK","appointment_id":"P2","status":"CANCELLED"},"numeric_appointment_id":2,"appointments":[{"id":"P1","client_id":"C1","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T10:30:00+03:00","ends_at":"2030-01-15T11:00:00+03:00","status":"CONFIRMED","created_at":"2030-01-15T08:00:00+03:00","cancelled_at":null,"request_key":"initial-p1"},{"id":"P2","client_id":"C2","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T11:00:00+03:00","ends_at":"2030-01-15T11:30:00+03:00","status":"CANCELLED","created_at":"2030-01-15T09:00:00+03:00","cancelled_at":"2030-01-15T09:00:00+03:00","request_key":"S12-after-cancel"}]}
+SCENARIO {"case":"S12.2","step":3,"result":{"code":"REPLAYED","appointment_id":"P2","status":"CANCELLED"},"numeric_appointment_id":2,"appointments":[{"id":"P1","client_id":"C1","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T10:30:00+03:00","ends_at":"2030-01-15T11:00:00+03:00","status":"CONFIRMED","created_at":"2030-01-15T08:00:00+03:00","cancelled_at":null,"request_key":"initial-p1"},{"id":"P2","client_id":"C2","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T11:00:00+03:00","ends_at":"2030-01-15T11:30:00+03:00","status":"CANCELLED","created_at":"2030-01-15T09:00:00+03:00","cancelled_at":"2030-01-15T09:00:00+03:00","request_key":"S12-after-cancel"}]}
+SCENARIO {"case":"S14.1","step":1,"result":{"code":"SLOT_TAKEN"},"appointments":[{"id":"P1","client_id":"C1","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T10:30:00+03:00","ends_at":"2030-01-15T11:00:00+03:00","status":"CONFIRMED","created_at":"2030-01-15T08:00:00+03:00","cancelled_at":null,"request_key":"initial-p1"}]}
+SCENARIO {"case":"S14.2","step":1,"result":{"code":"CREATED","appointment_id":"P2","status":"CONFIRMED"},"numeric_appointment_id":2,"appointments":[{"id":"P1","client_id":"C1","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T10:30:00+03:00","ends_at":"2030-01-15T11:00:00+03:00","status":"CONFIRMED","created_at":"2030-01-15T08:00:00+03:00","cancelled_at":null,"request_key":"initial-p1"},{"id":"P2","client_id":"C2","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T10:00:00+03:00","ends_at":"2030-01-15T10:30:00+03:00","status":"CONFIRMED","created_at":"2030-01-15T09:00:00+03:00","cancelled_at":null,"request_key":"S14-adjacent"}]}
+SCENARIO {"case":"S15","step":1,"result":{"code":"OK","appointment_id":"P1","status":"CANCELLED"},"numeric_appointment_id":1,"appointments":[{"id":"P1","client_id":"C1","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T10:30:00+03:00","ends_at":"2030-01-15T11:00:00+03:00","status":"CANCELLED","created_at":"2030-01-15T08:00:00+03:00","cancelled_at":"2030-01-15T09:00:00+03:00","request_key":"initial-p1"}]}
+SCENARIO {"case":"S15","step":2,"result":{"code":"CREATED","appointment_id":"P2","status":"CONFIRMED"},"numeric_appointment_id":2,"appointments":[{"id":"P1","client_id":"C1","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T10:30:00+03:00","ends_at":"2030-01-15T11:00:00+03:00","status":"CANCELLED","created_at":"2030-01-15T08:00:00+03:00","cancelled_at":"2030-01-15T09:00:00+03:00","request_key":"initial-p1"},{"id":"P2","client_id":"C2","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T10:30:00+03:00","ends_at":"2030-01-15T11:00:00+03:00","status":"CONFIRMED","created_at":"2030-01-15T09:00:00+03:00","cancelled_at":null,"request_key":"S15-create"}]}
+SCENARIO {"case":"S15","step":3,"result":{"code":"OK","appointment_ids":["P1"]},"appointments":[{"id":"P1","client_id":"C1","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T10:30:00+03:00","ends_at":"2030-01-15T11:00:00+03:00","status":"CANCELLED","created_at":"2030-01-15T08:00:00+03:00","cancelled_at":"2030-01-15T09:00:00+03:00","request_key":"initial-p1"},{"id":"P2","client_id":"C2","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T10:30:00+03:00","ends_at":"2030-01-15T11:00:00+03:00","status":"CONFIRMED","created_at":"2030-01-15T09:00:00+03:00","cancelled_at":null,"request_key":"S15-create"}]}
+SCENARIO {"case":"S15","step":4,"result":{"code":"OK","appointment_ids":["P2"]},"appointments":[{"id":"P1","client_id":"C1","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T10:30:00+03:00","ends_at":"2030-01-15T11:00:00+03:00","status":"CANCELLED","created_at":"2030-01-15T08:00:00+03:00","cancelled_at":"2030-01-15T09:00:00+03:00","request_key":"initial-p1"},{"id":"P2","client_id":"C2","specialist_id":"A","service_id":"U30","starts_at":"2030-01-15T10:30:00+03:00","ends_at":"2030-01-15T11:00:00+03:00","status":"CONFIRMED","created_at":"2030-01-15T09:00:00+03:00","cancelled_at":null,"request_key":"S15-create"}]}
