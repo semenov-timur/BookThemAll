@@ -1,0 +1,59 @@
+T3.3. Проверка контракта REST API, 2026-12-19
+Среда macOS 26.3 (arm64), Python 3.14.7.
+Контракт: docs/api/openapi.yaml, Git blob SHA 05ec44ed42e8d3b349b37a511d511b5ac78b97f1.
+Версия контракта 1.0.0, OpenAPI 3.1.2, JSON Schema Draft 2020-12.
+Валидатор установлен в выделенном временном окружении:
+$ python3.14 -m venv /tmp/bookthemall-openapi-venv
+$ /tmp/bookthemall-openapi-venv/bin/python -m pip install openapi-spec-validator==0.9.0
+openapi-spec-validator 0.9.0, jsonschema 4.26.0, PyYAML 6.0.5
+$ /tmp/bookthemall-openapi-venv/bin/python -m pip check
+No broken requirements found.
+$ /tmp/bookthemall-openapi-venv/bin/python -m openapi_spec_validator docs/api/openapi.yaml
+docs/api/openapi.yaml: OK
+
+Дополнительная проверка временной программой из корня проекта:
+1. Разрешение локальных $ref, проверка значений примеров по схемам
+   Draft202012Validator с FormatChecker, включая параметры и ответы.
+2. Сверка семи путей и методов, обязательного заголовка отправителя,
+   наследования служебной аутентификации и исключения для health.
+3. Восстановление base.json + setup каждого случая с checks: api
+   и дополнительного S4; преобразование символических ID по numeric_ids,
+   новых P2/P3 — в 2/3 на независимых данных.
+   Проверка обязательных параметров и тела запроса.
+   Валидация ожидаемых HTTP-ответов по схемам соответствующих операций.
+   Для слотов конец выведен из ожидаемого начала и длительности услуги.
+   DTO записей сформированы по ожидаемому состоянию, включая имена каталога.
+   Для S7 и S16.3 проверены обе альтернативы ожидаемых ответов,
+   для S18.1 потеря ответа и перезапуск не считаются HTTP-ответами.
+4. Сравнение именованных ответов S2, S3.1, S4, S5, S6, S12.1 и S12.2
+   с вычисленными DTO, четырёх тел запросов S3.1, S4 и S12.1
+   с входами из JSON. Сравнение двух полных ответов S5 и S6.
+5. Отрицательные образцы: отсутствуют поля создания; переданы владелец,
+   конец, статус; ID равен нулю или превышает long; время без смещения,
+   несуществующая календарная дата; ключ пустой, содержит пробел,
+   превышает 128 символов или содержит не-ASCII; перевод строки в конце даты, момента или ключа,
+   смещение момента +18:01 за пределами Java ZoneOffset; несогласованность
+   статуса и момента отмены; внутренний ключ в DTO; неверные коды
+   для 404/409; несуществующая дата поиска; секрет в health.
+   Допустимые ключи длины 1, 128 и с видимыми ASCII-символами.
+$ /tmp/bookthemall-openapi-venv/bin/python /tmp/bookthemall-openapi-check.py
+Examples validated (including reused examples at each operation): 79
+Paths, methods, service authentication, mandatory headers: 7/7
+Expected fixture HTTP responses: 53, cases: 22 including S4 and both parallel alternatives
+Named examples matched to fixture data: 13 responses, 4 requests; S5 and S6 repeated responses identical
+Schema negative checks: 25/25 rejected; key boundaries: 3 accepted
+Contract-only validation: no HTTP server, database or concurrent operations executed.
+
+Смежные проверки:
+Из backend/ с JAVA_HOME на JDK 17, MAVEN_USER_HOME="$PWD/.local/maven":
+$ ./mvnw -o -B -ntp -Dmaven.repo.local="$MAVEN_USER_HOME/repository" test
+[INFO] Tests run: 16, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+Из корня проекта:
+$ prototype/.venv/bin/python -m pytest -q prototype/tests
+..................................                                       [100%]
+34 passed in 0.08s
+$ prototype/.venv/bin/python -m ruff check prototype
+All checks passed!
+$ prototype/.venv/bin/python -m ruff check --select E,F,I --line-length 79 prototype
+All checks passed!

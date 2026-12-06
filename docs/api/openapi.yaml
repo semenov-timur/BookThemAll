@@ -1,0 +1,750 @@
+openapi: 3.1.2
+info:
+  title: BookThemAll — внутренний REST API
+  version: 1.0.0
+  description: |
+    Контракт обмена доверенного Telegram-бота с сервером бронирования
+    в пределах одной организации. Все бизнес-операции выполняются от имени
+    отправителя обновления после служебной аутентификации бота.
+    Даты поиска интерпретируются в часовом поясе организации, моменты времени
+    сравниваются как абсолютные моменты. Ответы содержат даты и время в зоне
+    организации с явным смещением относительно UTC.
+servers:
+  - url: /
+    description: Внутренний адрес сервера, заданный при развёртывании.
+security:
+  - BotServiceToken: []
+tags:
+  - name: Catalog
+    description: Каталог и поиск доступного времени.
+  - name: Appointments
+    description: Создание, просмотр и отмена собственных записей.
+  - name: Health
+    description: Проверка готовности процесса.
+paths:
+  /api/v1/services:
+    parameters:
+      - $ref: '#/components/parameters/TelegramUserId'
+    get:
+      tags: [Catalog]
+      operationId: listServices
+      summary: Получить активные услуги
+      description: Возвращаются активные услуги с их текущей длительностью.
+      responses:
+        '200':
+          description: Активные услуги, включая пустой список при их отсутствии.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Service'
+              examples:
+                base:
+                  summary: Базовый каталог
+                  value:
+                    - {id: 1, name: Консультация, durationMinutes: 30}
+                    - {id: 2, name: Расширенная консультация, durationMinutes: 60}
+                s11Inactive:
+                  summary: S11.8 — неактивная услуга исключена
+                  value:
+                    - {id: 2, name: Расширенная консультация, durationMinutes: 60}
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/v1/specialists:
+    parameters:
+      - $ref: '#/components/parameters/TelegramUserId'
+    get:
+      tags: [Catalog]
+      operationId: listSpecialists
+      summary: Получить специалистов выбранной услуги
+      description: |
+        Возвращаются только активные специалисты с активной связью
+        с выбранной активной услугой. Для действующей услуги без доступных
+        специалистов возвращается пустой массив. Неизвестная или неактивная
+        услуга даёт INVALID_INPUT (400).
+      parameters:
+        - $ref: '#/components/parameters/ServiceId'
+      responses:
+        '200':
+          description: Совместимые активные специалисты.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Specialist'
+              examples:
+                base:
+                  value:
+                    - {id: 1, displayName: Специалист А}
+                    - {id: 2, displayName: Специалист Б}
+                s11Unavailable:
+                  summary: S11.6 или S11.7 — специалист Б исключён
+                  value:
+                    - {id: 1, displayName: Специалист А}
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/v1/slots:
+    parameters:
+      - $ref: '#/components/parameters/TelegramUserId'
+    get:
+      tags: [Catalog]
+      operationId: availableSlots
+      summary: Получить доступные интервалы
+      description: |
+        Сервер рассчитывает начало и конец по рабочим отрезкам, длительности
+        услуги, текущему времени и действующим записям специалиста.
+        Начала строго позже текущего времени, кратны шагу 30 минут от начала
+        соответствующего рабочего отрезка, весь приём помещается в один отрезок.
+        Интервалы полуоткрытые; касание границ допустимо. Список уникален
+        по началу и упорядочен по моменту начала. Поиск не резервирует время.
+        S2: клиент 10002, serviceId=2, specialistId=1, date=2030-01-15.
+        S6: serviceId=1 и specialistId=1 на ту же дату после отмены P1.
+      parameters:
+        - $ref: '#/components/parameters/ServiceId'
+        - $ref: '#/components/parameters/SpecialistId'
+        - $ref: '#/components/parameters/SearchDate'
+      responses:
+        '200':
+          description: Интервалы, в том числе пустой список при отсутствии времени.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AvailableSlots'
+              examples:
+                s2:
+                  summary: S2 — единственный часовой интервал
+                  value:
+                    timezone: Europe/Moscow
+                    slots:
+                      - {startAt: '2030-01-15T11:00:00+03:00', endAt: '2030-01-15T12:00:00+03:00'}
+                s1:
+                  summary: S1 — три получасовых интервала
+                  value:
+                    timezone: Europe/Moscow
+                    slots:
+                      - {startAt: '2030-01-15T10:00:00+03:00', endAt: '2030-01-15T10:30:00+03:00'}
+                      - {startAt: '2030-01-15T11:00:00+03:00', endAt: '2030-01-15T11:30:00+03:00'}
+                      - {startAt: '2030-01-15T11:30:00+03:00', endAt: '2030-01-15T12:00:00+03:00'}
+                s6:
+                  summary: S6 — время после отмены записи
+                  value:
+                    timezone: Europe/Moscow
+                    slots:
+                      - {startAt: '2030-01-15T10:00:00+03:00', endAt: '2030-01-15T10:30:00+03:00'}
+                      - {startAt: '2030-01-15T10:30:00+03:00', endAt: '2030-01-15T11:00:00+03:00'}
+                      - {startAt: '2030-01-15T11:00:00+03:00', endAt: '2030-01-15T11:30:00+03:00'}
+                      - {startAt: '2030-01-15T11:30:00+03:00', endAt: '2030-01-15T12:00:00+03:00'}
+                empty:
+                  summary: S10.4 — день без рабочего графика
+                  value: {timezone: Europe/Moscow, slots: []}
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/v1/appointments:
+    parameters:
+      - $ref: '#/components/parameters/TelegramUserId'
+    post:
+      tags: [Appointments]
+      operationId: createAppointment
+      summary: Подтвердить запись
+      description: |
+        Владельца определяет сервер по доверенному отправителю. Для новой
+        команды сервер повторно проверяет пару, начало, шаг, окончание
+        и пересечения, после чего сохраняет запись в одной транзакции.
+        Длительность берётся из текущего каталога. Согласованное окончание
+        сохраняется в записи. При ошибке до фиксации транзакция откатывается.
+        Для уже выполненной команды того же клиента сначала проверяются
+        specialistId, serviceId и абсолютный момент startAt. Точный повтор
+        возвращает прежний идентификатор и текущий статус (200);
+        другие параметры с тем же ключом дают IDEMPOTENCY_CONFLICT (409).
+        При повторе отменённой записи сохраняется статус CANCELLED.
+        При потере ответа бот сохраняет ключ и параметры отправленной команды,
+        сверяет список собственных записей или повторяет подтверждение
+        с тем же ключом. Независимый выбор получает новый ключ.
+        S3.1: клиент 10002, ключ S3-create. S4: независимые ключи S4-A
+        и S4-B при выборе разных специалистов.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAppointmentRequest'
+            examples:
+              s3:
+                summary: S3.1 — подтверждение часового приёма
+                value: {specialistId: 1, serviceId: 2, startAt: '2030-01-15T11:00:00+03:00'}
+              s4Busy:
+                summary: S4 — запрос на занятое время специалиста А
+                value: {specialistId: 1, serviceId: 1, startAt: '2030-01-15T10:30:00+03:00'}
+              s4OtherSpecialist:
+                summary: S4 — то же время у специалиста Б
+                value: {specialistId: 2, serviceId: 1, startAt: '2030-01-15T10:30:00+03:00'}
+              s12:
+                summary: S12 — команда для подтверждения и его повтора
+                value: {specialistId: 1, serviceId: 1, startAt: '2030-01-15T11:00:00+03:00'}
+      responses:
+        '201':
+          description: Новая подтверждённая запись.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Appointment'
+                  - properties:
+                      status:
+                        const: CONFIRMED
+              examples:
+                s3:
+                  $ref: '#/components/examples/S3Appointment'
+                s4OtherSpecialist:
+                  summary: S4 — успешное подтверждение у специалиста Б
+                  value:
+                    id: 2
+                    specialistId: 2
+                    specialistName: Специалист Б
+                    serviceId: 1
+                    serviceName: Консультация
+                    startAt: '2030-01-15T10:30:00+03:00'
+                    endAt: '2030-01-15T11:00:00+03:00'
+                    status: CONFIRMED
+                    createdAt: '2030-01-15T09:00:00+03:00'
+                    cancelledAt: null
+                s12:
+                  $ref: '#/components/examples/S12Appointment'
+        '200':
+          description: Точный повтор выполненной команды, актуальная запись.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Appointment'
+              examples:
+                s12Repeat:
+                  $ref: '#/components/examples/S12Appointment'
+                s12Cancelled:
+                  summary: S12.2 — повтор после отмены
+                  value:
+                    id: 2
+                    specialistId: 1
+                    specialistName: Специалист А
+                    serviceId: 1
+                    serviceName: Консультация
+                    startAt: '2030-01-15T11:00:00+03:00'
+                    endAt: '2030-01-15T11:30:00+03:00'
+                    status: CANCELLED
+                    createdAt: '2030-01-15T09:00:00+03:00'
+                    cancelledAt: '2030-01-15T09:00:00+03:00'
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/v1/appointments/me:
+    parameters:
+      - $ref: '#/components/parameters/TelegramUserId'
+    get:
+      tags: [Appointments]
+      operationId: listAppointments
+      summary: Получить собственные записи
+      description: |
+        Записи только установленного клиента в порядке начала приёма, при
+        совпадении момента — по идентификатору. S3.1: клиент 10002 просматривает
+        созданную запись P2. История включает отменённые и приёмы с началом,
+        наступившим к текущему времени.
+      parameters:
+        - name: scope
+          in: query
+          required: false
+          description: |
+            future — действующие записи с началом строго позже текущего момента;
+            history — отменённые и записи с началом до текущего момента или в него.
+          schema:
+            type: string
+            enum: [future, history]
+            default: future
+      responses:
+        '200':
+          description: Собственные записи в выбранной области просмотра.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Appointment'
+              examples:
+                s3:
+                  summary: S3.1 — будущие записи C2 после подтверждения
+                  value:
+                    - id: 2
+                      specialistId: 1
+                      specialistName: Специалист А
+                      serviceId: 2
+                      serviceName: Расширенная консультация
+                      startAt: '2030-01-15T11:00:00+03:00'
+                      endAt: '2030-01-15T12:00:00+03:00'
+                      status: CONFIRMED
+                      createdAt: '2030-01-15T09:00:00+03:00'
+                      cancelledAt: null
+                s15History:
+                  summary: S15 — история C1 после отмены P1
+                  value:
+                    - id: 1
+                      specialistId: 1
+                      specialistName: Специалист А
+                      serviceId: 1
+                      serviceName: Консультация
+                      startAt: '2030-01-15T10:30:00+03:00'
+                      endAt: '2030-01-15T11:00:00+03:00'
+                      status: CANCELLED
+                      createdAt: '2030-01-15T08:00:00+03:00'
+                      cancelledAt: '2030-01-15T09:00:00+03:00'
+                empty:
+                  value: []
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/v1/appointments/{id}/cancel:
+    parameters:
+      - $ref: '#/components/parameters/TelegramUserId'
+      - name: id
+        in: path
+        required: true
+        description: Идентификатор собственной записи, полученный от сервера.
+        schema:
+          $ref: '#/components/schemas/PositiveId'
+        examples:
+          p1:
+            summary: P1 для S5 и S6
+            value: 1
+          unknown:
+            summary: Зарезервированный отсутствующий идентификатор S5
+            value: 9999
+    post:
+      tags: [Appointments]
+      operationId: cancelAppointment
+      summary: Отменить собственную запись
+      description: |
+        Сервер ищет запись по идентификатору в пределах владельца. При первой
+        отмене будущего приёма статус меняется на CANCELLED и сохраняется момент
+        отмены; согласованные границы остаются прежними. Повтор своей отмены
+        возвращает текущее состояние с первоначальным моментом отмены.
+        Чужой и отсутствующий идентификаторы дают одинаковый ответ 404.
+        S5: клиент 10002 запрашивает id=1 и id=9999. S6: клиент 10001
+        отменяет id=1 дважды в 09:00 и 09:05; последующий поиск освобождённого
+        времени возвращает четыре начала U30.
+      responses:
+        '200':
+          description: Отменённая запись при первом или повторном вызове.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Appointment'
+                  - properties:
+                      status:
+                        const: CANCELLED
+              examples:
+                s6First:
+                  $ref: '#/components/examples/S6Cancelled'
+                s6Repeat:
+                  $ref: '#/components/examples/S6Cancelled'
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/AppointmentNotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/v1/health:
+    get:
+      tags: [Health]
+      operationId: health
+      summary: Проверить готовность процесса
+      description: Технический маршрут локального окружения, возвращающий только статус готовности.
+      security: []
+      responses:
+        '200':
+          description: Процесс готов обрабатывать запросы.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+              example: {status: UP}
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+components:
+  securitySchemes:
+    BotServiceToken:
+      type: http
+      scheme: bearer
+      description: |
+        Служебный секрет передаётся в Authorization: Bearer <service-secret>.
+        Сервер проверяет его до чтения идентификатора отправителя. Секрет
+        хранится в конфигурации бота и сервера. API доступен во внутренней сети.
+
+  parameters:
+    TelegramUserId:
+      name: X-Telegram-User-Id
+      in: header
+      required: true
+      description: |
+        Положительный Telegram ID отправителя, который доверенный бот
+        извлекает из обновления. После аутентификации сервер сопоставляет
+        его с единственным внутренним пользователем. Вводится ботом,
+        значение из пользовательского текста и callback не принимается.
+        Отсутствующий или некорректный ID при действительном секрете — 400.
+      schema:
+        $ref: '#/components/schemas/PositiveId'
+      examples:
+        c1: {summary: Синтетический клиент C1, value: 10001}
+        c2: {summary: Синтетический клиент C2, value: 10002}
+        c3: {summary: Синтетический клиент C3, value: 10003}
+    ServiceId:
+      name: serviceId
+      in: query
+      required: true
+      description: Идентификатор выбранной активной услуги.
+      schema:
+        $ref: '#/components/schemas/PositiveId'
+      examples:
+        u30: {value: 1}
+        u60: {value: 2}
+    SpecialistId:
+      name: specialistId
+      in: query
+      required: true
+      description: Идентификатор выбранного специалиста совместимой пары.
+      schema:
+        $ref: '#/components/schemas/PositiveId'
+      examples:
+        a: {value: 1}
+        b: {value: 2}
+    SearchDate:
+      name: date
+      in: query
+      required: true
+      description: Локальная дата в часовом поясе организации.
+      schema:
+        type: string
+        format: date
+        minLength: 10
+        maxLength: 10
+        pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+      examples:
+        base: {value: '2030-01-15'}
+        noSchedule: {value: '2030-01-19'}
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: |
+        Непрозрачный ключ одной логической команды, уникальный в пределах
+        клиента. Бот генерирует случайный ключ при выборе времени и хранит
+        его при повторе. Допустимы видимые ASCII-символы без пробелов.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 128
+        not:
+          pattern: '[^!-~]'
+      examples:
+        s3: {value: S3-create}
+        s4Busy: {value: S4-A}
+        s4OtherSpecialist: {value: S4-B}
+        s12: {value: S12-key}
+
+  schemas:
+    PositiveId:
+      type: integer
+      format: int64
+      minimum: 1
+      maximum: 9223372036854775807
+    OffsetDateTime:
+      type: string
+      format: date-time
+      pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]{1,9})?(Z|[+-]((0[0-9]|1[0-7]):[0-5][0-9]|18:00))$'
+      not:
+        pattern: '[\r\n]'
+      description: Момент в ISO 8601 со смещением в диапазоне от −18:00 до +18:00 или Z для UTC.
+      examples: ['2030-01-15T11:00:00+03:00']
+    Service:
+      type: object
+      additionalProperties: false
+      required: [id, name, durationMinutes]
+      properties:
+        id:
+          $ref: '#/components/schemas/PositiveId'
+        name:
+          type: string
+          minLength: 1
+          pattern: '\S'
+        durationMinutes:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 2147483647
+    Specialist:
+      type: object
+      additionalProperties: false
+      required: [id, displayName]
+      properties:
+        id:
+          $ref: '#/components/schemas/PositiveId'
+        displayName:
+          type: string
+          minLength: 1
+          pattern: '\S'
+    Slot:
+      type: object
+      additionalProperties: false
+      required: [startAt, endAt]
+      description: Полуоткрытый интервал; конец строго позже начала.
+      properties:
+        startAt:
+          $ref: '#/components/schemas/OffsetDateTime'
+        endAt:
+          $ref: '#/components/schemas/OffsetDateTime'
+    AvailableSlots:
+      type: object
+      additionalProperties: false
+      required: [timezone, slots]
+      properties:
+        timezone:
+          type: string
+          minLength: 1
+          description: Идентификатор часового пояса организации из базы IANA.
+          examples: [Europe/Moscow]
+        slots:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/Slot'
+    CreateAppointmentRequest:
+      type: object
+      additionalProperties: false
+      required: [serviceId, specialistId, startAt]
+      properties:
+        serviceId:
+          $ref: '#/components/schemas/PositiveId'
+        specialistId:
+          $ref: '#/components/schemas/PositiveId'
+        startAt:
+          $ref: '#/components/schemas/OffsetDateTime'
+    Appointment:
+      type: object
+      additionalProperties: false
+      required: [id, specialistId, specialistName, serviceId, serviceName, startAt, endAt, status, createdAt, cancelledAt]
+      description: |
+        Представление записи установленного клиента. Начало строго раньше
+        окончания, созданная запись сохраняет согласованные границы.
+        createdAt раньше startAt; при отмене createdAt ≤ cancelledAt < startAt.
+        Значение cancelledAt равно null для CONFIRMED и моменту первой отмены
+        для CANCELLED. Имена специалиста и услуги берутся из текущего каталога,
+        включая неактивные строки для просмотра истории. Идентификатор владельца
+        и ключ команды остаются на сервере.
+      properties:
+        id:
+          $ref: '#/components/schemas/PositiveId'
+        specialistId:
+          $ref: '#/components/schemas/PositiveId'
+        specialistName:
+          type: string
+          minLength: 1
+          pattern: '\S'
+        serviceId:
+          $ref: '#/components/schemas/PositiveId'
+        serviceName:
+          type: string
+          minLength: 1
+          pattern: '\S'
+        startAt:
+          $ref: '#/components/schemas/OffsetDateTime'
+        endAt:
+          $ref: '#/components/schemas/OffsetDateTime'
+        status:
+          type: string
+          enum: [CONFIRMED, CANCELLED]
+        createdAt:
+          $ref: '#/components/schemas/OffsetDateTime'
+        cancelledAt:
+          oneOf:
+            - $ref: '#/components/schemas/OffsetDateTime'
+            - type: 'null'
+      oneOf:
+        - properties:
+            status:
+              const: CONFIRMED
+            cancelledAt:
+              type: 'null'
+        - properties:
+            status:
+              const: CANCELLED
+            cancelledAt:
+              $ref: '#/components/schemas/OffsetDateTime'
+    Error:
+      type: object
+      additionalProperties: false
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          enum: [INVALID_INPUT, UNAUTHENTICATED, NOT_FOUND, SLOT_TAKEN, IDEMPOTENCY_CONFLICT, SERVICE_UNAVAILABLE]
+          description: Стабильный машинный код для обработки ботом.
+        message:
+          type: string
+          minLength: 1
+          description: Безопасное сообщение на русском языке.
+    Health:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          type: string
+          const: UP
+
+  responses:
+    InvalidInput:
+      description: |
+        Некорректный формат или отсутствующие обязательные данные, неизвестная
+        либо неактивная услуга, несовместимая пара, прошлое время, неверный шаг,
+        выход за пределы одного рабочего отрезка или отмена начавшегося приёма.
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Error'
+              - properties:
+                  code:
+                    const: INVALID_INPUT
+          example: {code: INVALID_INPUT, message: Недопустимые входные данные.}
+    Unauthenticated:
+      description: Отсутствующий или недействительный служебный секрет.
+      headers:
+        WWW-Authenticate:
+          schema:
+            type: string
+            const: Bearer
+          description: Схема служебной аутентификации.
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Error'
+              - properties:
+                  code:
+                    const: UNAUTHENTICATED
+          example: {code: UNAUTHENTICATED, message: Служебная аутентификация не пройдена.}
+    AppointmentNotFound:
+      description: Запись отсутствует или принадлежит другому клиенту.
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Error'
+              - properties:
+                  code:
+                    const: NOT_FOUND
+          examples:
+            s5Foreign:
+              $ref: '#/components/examples/S5NotFound'
+            s5Unknown:
+              $ref: '#/components/examples/S5NotFound'
+    Conflict:
+      description: Интервал уже занят либо ключ команды использован с другими параметрами.
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Error'
+              - properties:
+                  code:
+                    enum: [SLOT_TAKEN, IDEMPOTENCY_CONFLICT]
+          examples:
+            s4Busy:
+              value: {code: SLOT_TAKEN, message: Выбранное время уже занято.}
+            s12KeyConflict:
+              value: {code: IDEMPOTENCY_CONFLICT, message: Ключ команды уже использован.}
+    ServiceUnavailable:
+      description: Временный технический сбой, безопасное сообщение для клиента.
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Error'
+              - properties:
+                  code:
+                    const: SERVICE_UNAVAILABLE
+          example: {code: SERVICE_UNAVAILABLE, message: Сервис временно недоступен.}
+
+  examples:
+    S3Appointment:
+      summary: S3.1 — новая запись P2
+      value:
+        id: 2
+        specialistId: 1
+        specialistName: Специалист А
+        serviceId: 2
+        serviceName: Расширенная консультация
+        startAt: '2030-01-15T11:00:00+03:00'
+        endAt: '2030-01-15T12:00:00+03:00'
+        status: CONFIRMED
+        createdAt: '2030-01-15T09:00:00+03:00'
+        cancelledAt: null
+    S12Appointment:
+      summary: S12 — P2 при первой записи и точном повторе команды
+      value:
+        id: 2
+        specialistId: 1
+        specialistName: Специалист А
+        serviceId: 1
+        serviceName: Консультация
+        startAt: '2030-01-15T11:00:00+03:00'
+        endAt: '2030-01-15T11:30:00+03:00'
+        status: CONFIRMED
+        createdAt: '2030-01-15T09:00:00+03:00'
+        cancelledAt: null
+    S5NotFound:
+      summary: S5 — одинаковый ответ для чужой и отсутствующей записи
+      value: {code: NOT_FOUND, message: Запись не найдена.}
+    S6Cancelled:
+      summary: S6 — первая и повторная отмена P1
+      value:
+        id: 1
+        specialistId: 1
+        specialistName: Специалист А
+        serviceId: 1
+        serviceName: Консультация
+        startAt: '2030-01-15T10:30:00+03:00'
+        endAt: '2030-01-15T11:00:00+03:00'
+        status: CANCELLED
+        createdAt: '2030-01-15T08:00:00+03:00'
+        cancelledAt: '2030-01-15T09:00:00+03:00'
