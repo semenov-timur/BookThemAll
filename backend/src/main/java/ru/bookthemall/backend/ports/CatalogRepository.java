@@ -13,6 +13,9 @@ public interface CatalogRepository {
 
   Optional<Client> findClientByTelegramId(long telegramId);
 
+  /** Атомарно сопоставляет Telegram ID с единственным внутренним клиентом. */
+  Client getOrCreateClient(long telegramId);
+
   Optional<Specialist> findSpecialist(long specialistId);
 
   Optional<ServiceOffering> findService(long serviceId);

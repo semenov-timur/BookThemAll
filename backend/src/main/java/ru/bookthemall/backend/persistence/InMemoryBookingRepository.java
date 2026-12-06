@@ -1,10 +1,13 @@
 package ru.bookthemall.backend.persistence;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import ru.bookthemall.backend.domain.Appointment;
 import ru.bookthemall.backend.domain.AppointmentStatus;
 import ru.bookthemall.backend.domain.Client;
@@ -39,7 +42,14 @@ public final class InMemoryBookingRepository
       List<SpecialistService> pairs,
       List<WorkInterval> workIntervals,
       List<Appointment> initialAppointments) {
-    this.clients = List.copyOf(clients);
+    this.clients = new ArrayList<>(clients);
+    Set<Long> clientIds = new HashSet<>();
+    Set<Long> telegramIds = new HashSet<>();
+    for (Client client : this.clients) {
+      if (!clientIds.add(client.id()) || !telegramIds.add(client.telegramId())) {
+        throw new IllegalArgumentException("Повторяющийся идентификатор клиента.");
+      }
+    }
     this.specialists = List.copyOf(specialists);
     this.services = List.copyOf(services);
     this.pairs = List.copyOf(pairs);
@@ -55,13 +65,23 @@ public final class InMemoryBookingRepository
   }
 
   @Override
-  public Optional<Client> findClient(long clientId) {
+  public synchronized Optional<Client> findClient(long clientId) {
     return clients.stream().filter(client -> client.id() == clientId).findFirst();
   }
 
   @Override
-  public Optional<Client> findClientByTelegramId(long telegramId) {
+  public synchronized Optional<Client> findClientByTelegramId(long telegramId) {
     return clients.stream().filter(client -> client.telegramId() == telegramId).findFirst();
+  }
+
+  @Override
+  public synchronized Client getOrCreateClient(long telegramId) {
+    return findClientByTelegramId(telegramId).orElseGet(() -> {
+      long id = Math.incrementExact(clients.stream().mapToLong(Client::id).max().orElse(0));
+      Client client = new Client(id, telegramId);
+      clients.add(client);
+      return client;
+    });
   }
 
   @Override

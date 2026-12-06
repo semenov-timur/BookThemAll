@@ -1,0 +1,314 @@
+T3.6. Проверка REST-контроллеров и макета диалога, 2026-12-19
+Среда macOS 26.3 (arm64), Temurin 17.0.20.1, Spring Boot 4.2.0,
+Maven 3.10.3, JUnit Jupiter 6.1.3, Jackson 3.1.8, Python 3.14.7,
+pytest 9.2.0, Ruff 0.17.8, OpenAPI 3.1.2, openapi-spec-validator
+0.9.0 и jsonschema 4.26.0 в отдельном временном окружении.
+Данные синтетические; заголовки с секретами и значения
+служебных секретов в трассировке отсутствуют.
+
+Ожидания: S2 200 с 11:00–12:00, S3.1 201 P2 и список C2, P1
+сохранена; S4 409 у А и 201 у Б, S5 одинаковые 404; S6 две
+отмены 200 с первым временем отмены и четыре начала; S12 точный
+повтор 200 и конфликт ключа 409; S13.1 отказ 401 до чтения отправителя.
+HTTP-слой использует прикладные интерфейсы и атомарную регистрацию
+клиента в порте каталога. Испытания делают новый InMemoryBookingRepository
+из исходного JSON для каждого случая и используют Clock.fixed.
+Состояние после каждого шага сравнивается с общим JSON.
+S7 и S16.3 проверены через MockMvc двумя потоками в памяти, оба
+допустимых порядка результатов учтены. Случай S18.1 (сохранность
+после перезапуска) остаётся на этапе интеграции с PostgreSQL.
+
+Из backend/ при JAVA_HOME на JDK 17 и MAVEN_USER_HOME="$PWD/.local/maven":
+$ ./mvnw -o -B -ntp -Dmaven.repo.local="$MAVEN_USER_HOME/repository" -Dtest=HttpApiScenarioTests test
+[INFO] Tests run: 21, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+$ ./mvnw -o -B -ntp -Dmaven.repo.local="$MAVEN_USER_HOME/repository" -Dtest=HttpApiBoundaryTests test
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+$ ./mvnw -o -B -ntp -Dmaven.repo.local="$MAVEN_USER_HOME/repository" clean verify
+[INFO] Compiling 27 source files with javac [debug parameters release 17] to target/classes
+[INFO] Compiling 9 source files with javac [debug parameters release 17] to target/test-classes
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 22.03 s -- in ru.bookthemall.backend.BookThemAllBackendApplicationTests
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.114 s -- in ru.bookthemall.backend.ApiWiringTests
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.098 s -- in ru.bookthemall.backend.WebInfrastructureTests
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.005 s -- in ru.bookthemall.backend.persistence.InMemoryBookingRepositoryTests
+[INFO] Tests run: 21, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.243 s -- in ru.bookthemall.backend.application.HttpApiScenarioTests
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.010 s -- in ru.bookthemall.backend.application.BookingApplicationServiceTests
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.048 s -- in ru.bookthemall.backend.application.HttpApiBoundaryTests
+[WARNING] Tests run: 25, Failures: 0, Errors: 0, Skipped: 2, Time elapsed: 0.030 s -- in ru.bookthemall.backend.application.SharedScenarioTests
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.013 s -- in ru.bookthemall.backend.domain.DomainModelTests
+[INFO] Tests run: 80, Failures: 0, Errors: 0, Skipped: 2
+[INFO] BUILD SUCCESS
+
+После дополнения проверок границ и регистрации повтор:
+$ ./mvnw -o -B -ntp -Dmaven.repo.local="$MAVEN_USER_HOME/repository" verify
+[INFO] Compiling 9 source files with javac [debug parameters release 17] to target/test-classes
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 22.12 s -- in ru.bookthemall.backend.BookThemAllBackendApplicationTests
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.117 s -- in ru.bookthemall.backend.ApiWiringTests
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.101 s -- in ru.bookthemall.backend.WebInfrastructureTests
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.008 s -- in ru.bookthemall.backend.persistence.InMemoryBookingRepositoryTests
+[INFO] Tests run: 21, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.244 s -- in ru.bookthemall.backend.application.HttpApiScenarioTests
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.012 s -- in ru.bookthemall.backend.application.BookingApplicationServiceTests
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.051 s -- in ru.bookthemall.backend.application.HttpApiBoundaryTests
+[WARNING] Tests run: 25, Failures: 0, Errors: 0, Skipped: 2, Time elapsed: 0.029 s -- in ru.bookthemall.backend.application.SharedScenarioTests
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.013 s -- in ru.bookthemall.backend.domain.DomainModelTests
+[INFO] Tests run: 80, Failures: 0, Errors: 0, Skipped: 2
+[INFO] BUILD SUCCESS
+
+HttpApiScenarioTests: 19 последовательных случаев, 42 общих HTTP-ответа
+(включая S4), две пары параллельных запросов (4 ответа) и полный
+основной путь макета DIALOG (9 ответов).
+HttpApiBoundaryTests: 8 отказов аутентификации, 6 недопустимых
+отправителей, 22 ошибки JSON/типа содержимого, 6 некорректных ключей,
+9 ошибок query/path/scope, один искусственный сбой с безопасным 503.
+Все отказы оставили состояние записей прежним. Два параллельных
+обращения нового отправителя дали одного внутреннего клиента ID 4.
+Следующий новый отправитель получил ID 5. Содержимое записи не
+раскрыто при чужой отмене; ответы S5 совпали полностью.
+В полном Spring-контексте проверены 200 health при настроенном
+секрете, 401 и 503 (отсутствует конфигурация секрета), пустой каталог
+и списки, регистрация и повторное сопоставление Telegram ID, строгий
+JSON на фактических MVC-конвертерах.
+
+Запуск собранного JAR со случайным портом на 127.0.0.1:
+$ python3 /tmp/bookthemall-t36-smoke.py
+Первый запуск в ограниченной среде завершился с SocketException:
+Operation not permitted. Повтор с разрешением локального сокета
+успешен. Временный скрипт генерировал синтетический секрет в памяти,
+передавал его только через окружение процесса, запускал упакованный JAR
+и выполнял 7 запросов стандартным HTTP-клиентом на loopback.
+Packaged JAR: 7 HTTP checks passed using loopback.
+Local server process stopped.
+Стандартный запуск в T3.6 использует пустое локальное хранилище.
+Демонстрационное заполнение каталога и долговременное хранение — T4.
+
+$ /tmp/bookthemall-openapi-venv/bin/python -m openapi_spec_validator docs/api/openapi.yaml
+docs/api/openapi.yaml: OK
+$ /tmp/bookthemall-openapi-venv/bin/python /tmp/bookthemall-t36-schema.py /tmp/bookthemall-t36-final-maven.txt /tmp/bookthemall-t36-smoke.txt
+Проверка фактических HTTP-тел: разрешение локальных $ref, выбор
+схемы по пути, методу и полученному коду, Draft202012Validator
+с FormatChecker, проверка WWW-Authenticate для 401. Сравнены 13
+именованных примеров OpenAPI S2–S6 и S12 с реальными ответами.
+Actual HTTP bodies validated: 114; statuses: {200: 31, 201: 8, 400: 57, 401: 10, 404: 3, 409: 4, 503: 1}
+Named OpenAPI examples matched exactly: 13
+Response groups: {'AUTH': 8, 'DIALOG': 9, 'FAILURE': 1, 'INPUT': 9, 'JAR': 7, 'JSON': 22, 'KEY': 6, 'S1': 1, 'S11.1': 2, 'S11.2': 2, 'S11.3': 3, 'S11.4': 2, 'S11.5': 2, 'S11.6': 1, 'S11.7': 2, 'S11.8': 1, 'S12.1': 3, 'S12.2': 3, 'S13.1': 1, 'S16.1': 5, 'S16.3': 2, 'S2': 1, 'S3.1': 2, 'S4': 2, 'S5': 2, 'S6': 3, 'S7': 2, 'S9': 4, 'SENDER': 6}
+
+Смежные проверки:
+$ prototype/.venv/bin/python -m pytest -q prototype/tests
+..................................                                       [100%]
+34 passed in 0.09s
+$ prototype/.venv/bin/python -m ruff check prototype
+All checks passed!
+$ prototype/.venv/bin/python -m ruff check --select E,F,I --line-length 79 prototype
+All checks passed!
+SHA-256 фикстур сохранились:
+de262d8cf5918df399794310c4a60f58d8efc30b673d6f91d2f6790685cfb146  scenarios/base.json
+47394856f890ac1a1667cf7ec69d5a45ee2870214a412747318d6199178bda5c  scenarios/cases.json
+
+Сверка UML пяти пакетов доменной и прикладной модели, портов,
+адаптера и ошибок через javap -p:
+UML: 27/27 types; 54 operations, 62 fields, 4 enum values; 5 realizations, 4 generalizations.
+All depicted declarations and relationships checked against javap.
+$ /Applications/draw.io.app/Contents/MacOS/draw.io --export --format png --scale 2 --output docs/diagrams/uml-classes.png docs/diagrams/uml-classes.drawio
+Экспорт завершён с кодом 0.
+$ magick identify docs/diagrams/uml-classes.png
+docs/diagrams/uml-classes.png PNG 6128x4716 6128x4716+0+0 8-bit sRGB 3.04949MiB
+Визуально сверены изменённый интерфейс CatalogRepository и линии.
+
+Макет диалога:
+$ python3.14 docs/api/dialog_mock.py --responses /tmp/bookthemall-t36-final-maven.txt
+Путь успешно сформирован из реальных тестовых ответов DIALOG,
+S16.1, S12.1, S5, S13.1, FAILURE; повтор S12.1 использует тот же
+возвращённый ID. Потерянный ответ имитирован пропуском первого
+ответа, сообщение о подтверждении показано после ответа 200.
+$ prototype/.venv/bin/python -m ruff check docs/api/dialog_mock.py
+All checks passed!
+$ prototype/.venv/bin/python -m ruff check --select E,F,I --line-length 79 docs/api/dialog_mock.py
+All checks passed!
+$ prototype/.venv/bin/python -m ruff format --check --line-length 79 docs/api/dialog_mock.py
+1 file already formatted
+
+Версии проверенных файлов (Git blob SHA):
+2b3a2618d6be500b36e5cce7154f76a9e5f0d100  backend/src/main/java/ru/bookthemall/backend/web/ApiConfiguration.java
+9ebec52cfc447b7c010b1e21d3a57fc00fbc53b6  backend/src/main/java/ru/bookthemall/backend/web/ApiExceptionHandler.java
+ee9fca11b94fbb5a583f2bb6527e4a6954e2e110  backend/src/main/java/ru/bookthemall/backend/web/ApiResponses.java
+a69280314c7f6da001a96c76e83911d825fbf1ee  backend/src/main/java/ru/bookthemall/backend/web/BookingController.java
+384cca4f582fd3755e61b01bf84969bc37c9873b  backend/src/main/java/ru/bookthemall/backend/web/CreateAppointmentRequest.java
+f653d527837e9dd907861e4f2c268ab994624a96  backend/src/main/java/ru/bookthemall/backend/web/ServiceAuthenticationInterceptor.java
+3b5fa5fa678e274b657e9c398cac2da2df970e35  backend/src/main/java/ru/bookthemall/backend/persistence/InMemoryBookingRepository.java
+283e15d8092ea60eee46caa7cab3ebc00b63b4da  backend/src/main/java/ru/bookthemall/backend/ports/CatalogRepository.java
+3e3d061d555ea19f95c169a36d240e1e6d109d87  backend/src/main/resources/application.properties
+1f8e17c084aea39656f19bd0ee2b7385e280cd64  backend/src/test/java/ru/bookthemall/backend/application/SharedScenarioTests.java
+334f787bf6be1d13ac1a382d004c4ea337186acd  backend/src/test/java/ru/bookthemall/backend/application/HttpApiScenarioTests.java
+4d031d6d7b0486422b319defee8caf9b32aeda6e  backend/src/test/java/ru/bookthemall/backend/application/HttpApiBoundaryTests.java
+8c560b293538aa3b9400d5e43c42bfd65a98e746  backend/src/test/java/ru/bookthemall/backend/ApiWiringTests.java
+00b0296afbf6a6ce5f44850617dddc1d98beb74d  backend/src/test/java/ru/bookthemall/backend/BookThemAllBackendApplicationTests.java
+5026730a9d4b0d2d281840012247347891f5b521  docs/api/openapi.yaml
+3264bb1e13ff1e1655a0c4cc17766b175b708363  docs/api/dialog_mock.py
+9c21891410a60ae9d26a3ff0a5b32194459cefa7  docs/diagrams/uml-classes.drawio
+e9d42f07f3cf890f1a064c362f667315e45053fc  docs/diagrams/uml-classes.png
+8582733c4a469fc25642ee6d037b5b987c623053  scenarios/base.json
+e4efb1f1996c8172693542da9b37cd1b9b0cd48c  scenarios/cases.json
+
+Фактическая трассировка HTTP-ответов (итоговая проверка Maven и JAR):
+API {"case":"S1","step":1,"method":"GET","path":"/api/v1/slots","status":200,"body":{"timezone":"Europe/Moscow","slots":[{"startAt":"2030-01-15T10:00:00+03:00","endAt":"2030-01-15T10:30:00+03:00"},{"startAt":"2030-01-15T11:00:00+03:00","endAt":"2030-01-15T11:30:00+03:00"},{"startAt":"2030-01-15T11:30:00+03:00","endAt":"2030-01-15T12:00:00+03:00"}]}}
+API {"case":"S2","step":1,"method":"GET","path":"/api/v1/slots","status":200,"body":{"timezone":"Europe/Moscow","slots":[{"startAt":"2030-01-15T11:00:00+03:00","endAt":"2030-01-15T12:00:00+03:00"}]}}
+API {"case":"S3.1","step":1,"method":"POST","path":"/api/v1/appointments","status":201,"body":{"id":2,"specialistId":1,"specialistName":"Специалист А","serviceId":2,"serviceName":"Расширенная консультация","startAt":"2030-01-15T11:00:00+03:00","endAt":"2030-01-15T12:00:00+03:00","status":"CONFIRMED","createdAt":"2030-01-15T09:00:00+03:00","cancelledAt":null}}
+API {"case":"S3.1","step":2,"method":"GET","path":"/api/v1/appointments/me","status":200,"body":[{"id":2,"specialistId":1,"specialistName":"Специалист А","serviceId":2,"serviceName":"Расширенная консультация","startAt":"2030-01-15T11:00:00+03:00","endAt":"2030-01-15T12:00:00+03:00","status":"CONFIRMED","createdAt":"2030-01-15T09:00:00+03:00","cancelledAt":null}]}
+API {"case":"S4","step":1,"method":"POST","path":"/api/v1/appointments","status":409,"body":{"code":"SLOT_TAKEN","message":"Выбранное время уже занято."}}
+API {"case":"S4","step":2,"method":"POST","path":"/api/v1/appointments","status":201,"body":{"id":2,"specialistId":2,"specialistName":"Специалист Б","serviceId":1,"serviceName":"Консультация","startAt":"2030-01-15T10:30:00+03:00","endAt":"2030-01-15T11:00:00+03:00","status":"CONFIRMED","createdAt":"2030-01-15T09:00:00+03:00","cancelledAt":null}}
+API {"case":"S5","step":1,"method":"POST","path":"/api/v1/appointments/{id}/cancel","status":404,"body":{"code":"NOT_FOUND","message":"Запись не найдена."}}
+API {"case":"S5","step":2,"method":"POST","path":"/api/v1/appointments/{id}/cancel","status":404,"body":{"code":"NOT_FOUND","message":"Запись не найдена."}}
+API {"case":"S6","step":1,"method":"POST","path":"/api/v1/appointments/{id}/cancel","status":200,"body":{"id":1,"specialistId":1,"specialistName":"Специалист А","serviceId":1,"serviceName":"Консультация","startAt":"2030-01-15T10:30:00+03:00","endAt":"2030-01-15T11:00:00+03:00","status":"CANCELLED","createdAt":"2030-01-15T08:00:00+03:00","cancelledAt":"2030-01-15T09:00:00+03:00"}}
+API {"case":"S6","step":2,"method":"POST","path":"/api/v1/appointments/{id}/cancel","status":200,"body":{"id":1,"specialistId":1,"specialistName":"Специалист А","serviceId":1,"serviceName":"Консультация","startAt":"2030-01-15T10:30:00+03:00","endAt":"2030-01-15T11:00:00+03:00","status":"CANCELLED","createdAt":"2030-01-15T08:00:00+03:00","cancelledAt":"2030-01-15T09:00:00+03:00"}}
+API {"case":"S6","step":3,"method":"GET","path":"/api/v1/slots","status":200,"body":{"timezone":"Europe/Moscow","slots":[{"startAt":"2030-01-15T10:00:00+03:00","endAt":"2030-01-15T10:30:00+03:00"},{"startAt":"2030-01-15T10:30:00+03:00","endAt":"2030-01-15T11:00:00+03:00"},{"startAt":"2030-01-15T11:00:00+03:00","endAt":"2030-01-15T11:30:00+03:00"},{"startAt":"2030-01-15T11:30:00+03:00","endAt":"2030-01-15T12:00:00+03:00"}]}}
+API {"case":"S9","step":1,"method":"POST","path":"/api/v1/appointments","status":400,"body":{"code":"INVALID_INPUT","message":"Начало приёма должно быть позже текущего времени."}}
+API {"case":"S9","step":2,"method":"POST","path":"/api/v1/appointments","status":400,"body":{"code":"INVALID_INPUT","message":"Начало приёма должно быть позже текущего времени."}}
+API {"case":"S9","step":3,"method":"POST","path":"/api/v1/appointments/{id}/cancel","status":400,"body":{"code":"INVALID_INPUT","message":"Недопустимое время отмены записи."}}
+API {"case":"S9","step":4,"method":"GET","path":"/api/v1/slots","status":200,"body":{"timezone":"Europe/Moscow","slots":[{"startAt":"2030-01-15T11:00:00+03:00","endAt":"2030-01-15T11:30:00+03:00"},{"startAt":"2030-01-15T11:30:00+03:00","endAt":"2030-01-15T12:00:00+03:00"}]}}
+API {"case":"S11.1","step":1,"method":"GET","path":"/api/v1/slots","status":400,"body":{"code":"INVALID_INPUT","message":"Услуга недоступна."}}
+API {"case":"S11.1","step":2,"method":"POST","path":"/api/v1/appointments","status":400,"body":{"code":"INVALID_INPUT","message":"Услуга недоступна."}}
+API {"case":"S11.2","step":1,"method":"GET","path":"/api/v1/slots","status":400,"body":{"code":"INVALID_INPUT","message":"Специалист недоступен для выбранной услуги."}}
+API {"case":"S11.2","step":2,"method":"POST","path":"/api/v1/appointments","status":400,"body":{"code":"INVALID_INPUT","message":"Специалист недоступен для выбранной услуги."}}
+API {"case":"S11.3","step":1,"method":"GET","path":"/api/v1/slots","status":400,"body":{"code":"INVALID_INPUT","message":"Специалист недоступен для выбранной услуги."}}
+API {"case":"S11.3","step":2,"method":"POST","path":"/api/v1/appointments","status":400,"body":{"code":"INVALID_INPUT","message":"Специалист недоступен для выбранной услуги."}}
+API {"case":"S11.3","step":3,"method":"GET","path":"/api/v1/slots","status":200,"body":{"timezone":"Europe/Moscow","slots":[{"startAt":"2030-01-15T10:00:00+03:00","endAt":"2030-01-15T10:30:00+03:00"},{"startAt":"2030-01-15T10:30:00+03:00","endAt":"2030-01-15T11:00:00+03:00"},{"startAt":"2030-01-15T11:00:00+03:00","endAt":"2030-01-15T11:30:00+03:00"},{"startAt":"2030-01-15T11:30:00+03:00","endAt":"2030-01-15T12:00:00+03:00"}]}}
+API {"case":"S11.4","step":1,"method":"GET","path":"/api/v1/slots","status":200,"body":{"timezone":"Europe/Moscow","slots":[{"startAt":"2030-01-15T11:00:00+03:00","endAt":"2030-01-15T12:00:00+03:00"}]}}
+API {"case":"S11.4","step":2,"method":"POST","path":"/api/v1/appointments","status":400,"body":{"code":"INVALID_INPUT","message":"Приём не помещается в рабочий отрезок или нарушает шаг."}}
+API {"case":"S11.5","step":1,"method":"GET","path":"/api/v1/slots","status":400,"body":{"code":"INVALID_INPUT","message":"Услуга недоступна."}}
+API {"case":"S11.5","step":2,"method":"POST","path":"/api/v1/appointments","status":400,"body":{"code":"INVALID_INPUT","message":"Услуга недоступна."}}
+API {"case":"S11.6","step":1,"method":"GET","path":"/api/v1/specialists","status":200,"body":[{"id":1,"displayName":"Специалист А"}]}
+API {"case":"S11.7","step":1,"method":"GET","path":"/api/v1/specialists","status":200,"body":[{"id":1,"displayName":"Специалист А"}]}
+API {"case":"S11.7","step":2,"method":"GET","path":"/api/v1/specialists","status":200,"body":[{"id":1,"displayName":"Специалист А"},{"id":2,"displayName":"Специалист Б"}]}
+API {"case":"S11.8","step":1,"method":"GET","path":"/api/v1/services","status":200,"body":[{"id":2,"name":"Расширенная консультация","durationMinutes":60}]}
+API {"case":"S12.1","step":1,"method":"POST","path":"/api/v1/appointments","status":201,"body":{"id":2,"specialistId":1,"specialistName":"Специалист А","serviceId":1,"serviceName":"Консультация","startAt":"2030-01-15T11:00:00+03:00","endAt":"2030-01-15T11:30:00+03:00","status":"CONFIRMED","createdAt":"2030-01-15T09:00:00+03:00","cancelledAt":null}}
+API {"case":"S12.1","step":2,"method":"POST","path":"/api/v1/appointments","status":200,"body":{"id":2,"specialistId":1,"specialistName":"Специалист А","serviceId":1,"serviceName":"Консультация","startAt":"2030-01-15T11:00:00+03:00","endAt":"2030-01-15T11:30:00+03:00","status":"CONFIRMED","createdAt":"2030-01-15T09:00:00+03:00","cancelledAt":null}}
+API {"case":"S12.1","step":3,"method":"POST","path":"/api/v1/appointments","status":409,"body":{"code":"IDEMPOTENCY_CONFLICT","message":"Ключ команды уже использован."}}
+API {"case":"S12.2","step":1,"method":"POST","path":"/api/v1/appointments","status":201,"body":{"id":2,"specialistId":1,"specialistName":"Специалист А","serviceId":1,"serviceName":"Консультация","startAt":"2030-01-15T11:00:00+03:00","endAt":"2030-01-15T11:30:00+03:00","status":"CONFIRMED","createdAt":"2030-01-15T09:00:00+03:00","cancelledAt":null}}
+API {"case":"S12.2","step":2,"method":"POST","path":"/api/v1/appointments/{id}/cancel","status":200,"body":{"id":2,"specialistId":1,"specialistName":"Специалист А","serviceId":1,"serviceName":"Консультация","startAt":"2030-01-15T11:00:00+03:00","endAt":"2030-01-15T11:30:00+03:00","status":"CANCELLED","createdAt":"2030-01-15T09:00:00+03:00","cancelledAt":"2030-01-15T09:00:00+03:00"}}
+API {"case":"S12.2","step":3,"method":"POST","path":"/api/v1/appointments","status":200,"body":{"id":2,"specialistId":1,"specialistName":"Специалист А","serviceId":1,"serviceName":"Консультация","startAt":"2030-01-15T11:00:00+03:00","endAt":"2030-01-15T11:30:00+03:00","status":"CANCELLED","createdAt":"2030-01-15T09:00:00+03:00","cancelledAt":"2030-01-15T09:00:00+03:00"}}
+API {"case":"S13.1","step":1,"method":"GET","path":"/api/v1/appointments/me","status":401,"body":{"code":"UNAUTHENTICATED","message":"Служебная аутентификация не пройдена."},"wwwAuthenticate":"Bearer"}
+API {"case":"S16.1","step":1,"method":"GET","path":"/api/v1/slots","status":200,"body":{"timezone":"Europe/Moscow","slots":[{"startAt":"2030-01-15T10:00:00+03:00","endAt":"2030-01-15T10:30:00+03:00"},{"startAt":"2030-01-15T11:00:00+03:00","endAt":"2030-01-15T11:30:00+03:00"},{"startAt":"2030-01-15T11:30:00+03:00","endAt":"2030-01-15T12:00:00+03:00"}]}}
+API {"case":"S16.1","step":2,"method":"GET","path":"/api/v1/slots","status":200,"body":{"timezone":"Europe/Moscow","slots":[{"startAt":"2030-01-15T10:00:00+03:00","endAt":"2030-01-15T10:30:00+03:00"},{"startAt":"2030-01-15T11:00:00+03:00","endAt":"2030-01-15T11:30:00+03:00"},{"startAt":"2030-01-15T11:30:00+03:00","endAt":"2030-01-15T12:00:00+03:00"}]}}
+API {"case":"S16.1","step":3,"method":"POST","path":"/api/v1/appointments","status":201,"body":{"id":2,"specialistId":1,"specialistName":"Специалист А","serviceId":1,"serviceName":"Консультация","startAt":"2030-01-15T11:00:00+03:00","endAt":"2030-01-15T11:30:00+03:00","status":"CONFIRMED","createdAt":"2030-01-15T09:00:00+03:00","cancelledAt":null}}
+API {"case":"S16.1","step":4,"method":"POST","path":"/api/v1/appointments","status":409,"body":{"code":"SLOT_TAKEN","message":"Выбранное время уже занято."}}
+API {"case":"S16.1","step":5,"method":"GET","path":"/api/v1/slots","status":200,"body":{"timezone":"Europe/Moscow","slots":[{"startAt":"2030-01-15T10:00:00+03:00","endAt":"2030-01-15T10:30:00+03:00"},{"startAt":"2030-01-15T11:30:00+03:00","endAt":"2030-01-15T12:00:00+03:00"}]}}
+API {"case":"DIALOG","step":1,"method":"GET","path":"/api/v1/services","status":200,"body":[{"id":1,"name":"Консультация","durationMinutes":30},{"id":2,"name":"Расширенная консультация","durationMinutes":60}]}
+API {"case":"DIALOG","step":2,"method":"GET","path":"/api/v1/specialists","status":200,"body":[{"id":1,"displayName":"Специалист А"},{"id":2,"displayName":"Специалист Б"}]}
+API {"case":"DIALOG","step":3,"method":"GET","path":"/api/v1/slots","status":200,"body":{"timezone":"Europe/Moscow","slots":[{"startAt":"2030-01-15T11:00:00+03:00","endAt":"2030-01-15T12:00:00+03:00"}]}}
+API {"case":"DIALOG","step":4,"method":"POST","path":"/api/v1/appointments","status":201,"body":{"id":2,"specialistId":1,"specialistName":"Специалист А","serviceId":2,"serviceName":"Расширенная консультация","startAt":"2030-01-15T11:00:00+03:00","endAt":"2030-01-15T12:00:00+03:00","status":"CONFIRMED","createdAt":"2030-01-15T09:00:00+03:00","cancelledAt":null}}
+API {"case":"DIALOG","step":5,"method":"GET","path":"/api/v1/appointments/me","status":200,"body":[{"id":2,"specialistId":1,"specialistName":"Специалист А","serviceId":2,"serviceName":"Расширенная консультация","startAt":"2030-01-15T11:00:00+03:00","endAt":"2030-01-15T12:00:00+03:00","status":"CONFIRMED","createdAt":"2030-01-15T09:00:00+03:00","cancelledAt":null}]}
+API {"case":"DIALOG","step":6,"method":"POST","path":"/api/v1/appointments/{id}/cancel","status":200,"body":{"id":2,"specialistId":1,"specialistName":"Специалист А","serviceId":2,"serviceName":"Расширенная консультация","startAt":"2030-01-15T11:00:00+03:00","endAt":"2030-01-15T12:00:00+03:00","status":"CANCELLED","createdAt":"2030-01-15T09:00:00+03:00","cancelledAt":"2030-01-15T09:00:00+03:00"}}
+API {"case":"DIALOG","step":7,"method":"GET","path":"/api/v1/appointments/me","status":200,"body":[]}
+API {"case":"DIALOG","step":8,"method":"GET","path":"/api/v1/appointments/me","status":200,"body":[{"id":2,"specialistId":1,"specialistName":"Специалист А","serviceId":2,"serviceName":"Расширенная консультация","startAt":"2030-01-15T11:00:00+03:00","endAt":"2030-01-15T12:00:00+03:00","status":"CANCELLED","createdAt":"2030-01-15T09:00:00+03:00","cancelledAt":"2030-01-15T09:00:00+03:00"}]}
+API {"case":"DIALOG","step":9,"method":"GET","path":"/api/v1/slots","status":200,"body":{"timezone":"Europe/Moscow","slots":[]}}
+API {"case":"S7","step":1,"method":"POST","path":"/api/v1/appointments","status":409,"body":{"code":"SLOT_TAKEN","message":"Выбранное время уже занято."}}
+API {"case":"S7","step":2,"method":"POST","path":"/api/v1/appointments","status":201,"body":{"id":2,"specialistId":1,"specialistName":"Специалист А","serviceId":1,"serviceName":"Консультация","startAt":"2030-01-15T11:00:00+03:00","endAt":"2030-01-15T11:30:00+03:00","status":"CONFIRMED","createdAt":"2030-01-15T09:00:00+03:00","cancelledAt":null}}
+API {"case":"S16.3","step":1,"method":"POST","path":"/api/v1/appointments","status":200,"body":{"id":2,"specialistId":1,"specialistName":"Специалист А","serviceId":1,"serviceName":"Консультация","startAt":"2030-01-15T11:00:00+03:00","endAt":"2030-01-15T11:30:00+03:00","status":"CONFIRMED","createdAt":"2030-01-15T09:00:00+03:00","cancelledAt":null}}
+API {"case":"S16.3","step":2,"method":"POST","path":"/api/v1/appointments","status":201,"body":{"id":2,"specialistId":1,"specialistName":"Специалист А","serviceId":1,"serviceName":"Консультация","startAt":"2030-01-15T11:00:00+03:00","endAt":"2030-01-15T11:30:00+03:00","status":"CONFIRMED","createdAt":"2030-01-15T09:00:00+03:00","cancelledAt":null}}
+API {"case":"INPUT","step":1,"method":"GET","path":"/api/v1/specialists","status":400,"body":{"code":"INVALID_INPUT","message":"Недопустимые входные данные."}}
+API {"case":"INPUT","step":2,"method":"GET","path":"/api/v1/specialists","status":400,"body":{"code":"INVALID_INPUT","message":"Некорректный идентификатор."}}
+API {"case":"INPUT","step":3,"method":"GET","path":"/api/v1/slots","status":400,"body":{"code":"INVALID_INPUT","message":"Недопустимые входные данные."}}
+API {"case":"INPUT","step":4,"method":"GET","path":"/api/v1/slots","status":400,"body":{"code":"INVALID_INPUT","message":"Некорректная дата поиска."}}
+API {"case":"INPUT","step":5,"method":"GET","path":"/api/v1/slots","status":400,"body":{"code":"INVALID_INPUT","message":"Некорректная дата поиска."}}
+API {"case":"INPUT","step":6,"method":"GET","path":"/api/v1/appointments/me","status":400,"body":{"code":"INVALID_INPUT","message":"Некорректная область просмотра записей."}}
+API {"case":"INPUT","step":7,"method":"GET","path":"/api/v1/appointments/me","status":400,"body":{"code":"INVALID_INPUT","message":"Некорректная область просмотра записей."}}
+API {"case":"INPUT","step":8,"method":"POST","path":"/api/v1/appointments/{id}/cancel","status":400,"body":{"code":"INVALID_INPUT","message":"Некорректный идентификатор."}}
+API {"case":"INPUT","step":9,"method":"POST","path":"/api/v1/appointments/{id}/cancel","status":400,"body":{"code":"INVALID_INPUT","message":"Некорректный идентификатор."}}
+API {"case":"SENDER","step":1,"method":"GET","path":"/api/v1/services","status":400,"body":{"code":"INVALID_INPUT","message":"Некорректный идентификатор отправителя."}}
+API {"case":"SENDER","step":2,"method":"GET","path":"/api/v1/services","status":400,"body":{"code":"INVALID_INPUT","message":"Некорректный идентификатор отправителя."}}
+API {"case":"SENDER","step":3,"method":"GET","path":"/api/v1/services","status":400,"body":{"code":"INVALID_INPUT","message":"Некорректный идентификатор отправителя."}}
+API {"case":"SENDER","step":4,"method":"GET","path":"/api/v1/services","status":400,"body":{"code":"INVALID_INPUT","message":"Некорректный идентификатор отправителя."}}
+API {"case":"SENDER","step":5,"method":"GET","path":"/api/v1/services","status":400,"body":{"code":"INVALID_INPUT","message":"Некорректный идентификатор отправителя."}}
+API {"case":"SENDER","step":6,"method":"GET","path":"/api/v1/services","status":400,"body":{"code":"INVALID_INPUT","message":"Некорректный идентификатор отправителя."}}
+API {"case":"FAILURE","step":1,"method":"GET","path":"/api/v1/services","status":503,"body":{"code":"SERVICE_UNAVAILABLE","message":"Сервис временно недоступен."}}
+API {"case":"AUTH","step":1,"method":"GET","path":"/api/v1/services","status":401,"body":{"code":"UNAUTHENTICATED","message":"Служебная аутентификация не пройдена."},"wwwAuthenticate":"Bearer"}
+API {"case":"AUTH","step":2,"method":"GET","path":"/api/v1/specialists","status":401,"body":{"code":"UNAUTHENTICATED","message":"Служебная аутентификация не пройдена."},"wwwAuthenticate":"Bearer"}
+API {"case":"AUTH","step":3,"method":"GET","path":"/api/v1/slots","status":401,"body":{"code":"UNAUTHENTICATED","message":"Служебная аутентификация не пройдена."},"wwwAuthenticate":"Bearer"}
+API {"case":"AUTH","step":4,"method":"POST","path":"/api/v1/appointments","status":401,"body":{"code":"UNAUTHENTICATED","message":"Служебная аутентификация не пройдена."},"wwwAuthenticate":"Bearer"}
+API {"case":"AUTH","step":5,"method":"GET","path":"/api/v1/appointments/me","status":401,"body":{"code":"UNAUTHENTICATED","message":"Служебная аутентификация не пройдена."},"wwwAuthenticate":"Bearer"}
+API {"case":"AUTH","step":6,"method":"POST","path":"/api/v1/appointments/{id}/cancel","status":401,"body":{"code":"UNAUTHENTICATED","message":"Служебная аутентификация не пройдена."},"wwwAuthenticate":"Bearer"}
+API {"case":"AUTH","step":7,"method":"GET","path":"/api/v1/services","status":401,"body":{"code":"UNAUTHENTICATED","message":"Служебная аутентификация не пройдена."},"wwwAuthenticate":"Bearer"}
+API {"case":"AUTH","step":8,"method":"GET","path":"/api/v1/services","status":401,"body":{"code":"UNAUTHENTICATED","message":"Служебная аутентификация не пройдена."},"wwwAuthenticate":"Bearer"}
+API {"case":"JSON","step":1,"method":"POST","path":"/api/v1/appointments","status":400,"body":{"code":"INVALID_INPUT","message":"Недопустимые входные данные."}}
+API {"case":"JSON","step":2,"method":"POST","path":"/api/v1/appointments","status":400,"body":{"code":"INVALID_INPUT","message":"Недопустимые входные данные."}}
+API {"case":"JSON","step":3,"method":"POST","path":"/api/v1/appointments","status":400,"body":{"code":"INVALID_INPUT","message":"Недопустимые входные данные."}}
+API {"case":"JSON","step":4,"method":"POST","path":"/api/v1/appointments","status":400,"body":{"code":"INVALID_INPUT","message":"Недопустимые входные данные."}}
+API {"case":"JSON","step":5,"method":"POST","path":"/api/v1/appointments","status":400,"body":{"code":"INVALID_INPUT","message":"Недопустимые входные данные."}}
+API {"case":"JSON","step":6,"method":"POST","path":"/api/v1/appointments","status":400,"body":{"code":"INVALID_INPUT","message":"Недопустимые входные данные."}}
+API {"case":"JSON","step":7,"method":"POST","path":"/api/v1/appointments","status":400,"body":{"code":"INVALID_INPUT","message":"Недопустимые входные данные."}}
+API {"case":"JSON","step":8,"method":"POST","path":"/api/v1/appointments","status":400,"body":{"code":"INVALID_INPUT","message":"Недопустимые входные данные."}}
+API {"case":"JSON","step":9,"method":"POST","path":"/api/v1/appointments","status":400,"body":{"code":"INVALID_INPUT","message":"Недопустимые входные данные."}}
+API {"case":"JSON","step":10,"method":"POST","path":"/api/v1/appointments","status":400,"body":{"code":"INVALID_INPUT","message":"Недопустимые входные данные."}}
+API {"case":"JSON","step":11,"method":"POST","path":"/api/v1/appointments","status":400,"body":{"code":"INVALID_INPUT","message":"Недопустимые входные данные."}}
+API {"case":"JSON","step":12,"method":"POST","path":"/api/v1/appointments","status":400,"body":{"code":"INVALID_INPUT","message":"Недопустимые входные данные."}}
+API {"case":"JSON","step":13,"method":"POST","path":"/api/v1/appointments","status":400,"body":{"code":"INVALID_INPUT","message":"Недопустимые входные данные."}}
+API {"case":"JSON","step":14,"method":"POST","path":"/api/v1/appointments","status":400,"body":{"code":"INVALID_INPUT","message":"Недопустимые входные данные."}}
+API {"case":"JSON","step":15,"method":"POST","path":"/api/v1/appointments","status":400,"body":{"code":"INVALID_INPUT","message":"Недопустимые входные данные."}}
+API {"case":"JSON","step":16,"method":"POST","path":"/api/v1/appointments","status":400,"body":{"code":"INVALID_INPUT","message":"Недопустимые входные данные."}}
+API {"case":"JSON","step":17,"method":"POST","path":"/api/v1/appointments","status":400,"body":{"code":"INVALID_INPUT","message":"Недопустимые входные данные."}}
+API {"case":"JSON","step":18,"method":"POST","path":"/api/v1/appointments","status":400,"body":{"code":"INVALID_INPUT","message":"Недопустимые входные данные."}}
+API {"case":"JSON","step":19,"method":"POST","path":"/api/v1/appointments","status":400,"body":{"code":"INVALID_INPUT","message":"Недопустимые входные данные."}}
+API {"case":"JSON","step":20,"method":"POST","path":"/api/v1/appointments","status":400,"body":{"code":"INVALID_INPUT","message":"Недопустимые входные данные."}}
+API {"case":"JSON","step":21,"method":"POST","path":"/api/v1/appointments","status":400,"body":{"code":"INVALID_INPUT","message":"Недопустимые входные данные."}}
+API {"case":"JSON","step":22,"method":"POST","path":"/api/v1/appointments","status":400,"body":{"code":"INVALID_INPUT","message":"Недопустимые входные данные."}}
+API {"case":"KEY","step":1,"method":"POST","path":"/api/v1/appointments","status":400,"body":{"code":"INVALID_INPUT","message":"Некорректные данные подтверждения."}}
+API {"case":"KEY","step":2,"method":"POST","path":"/api/v1/appointments","status":400,"body":{"code":"INVALID_INPUT","message":"Некорректные данные подтверждения."}}
+API {"case":"KEY","step":3,"method":"POST","path":"/api/v1/appointments","status":400,"body":{"code":"INVALID_INPUT","message":"Некорректные данные подтверждения."}}
+API {"case":"KEY","step":4,"method":"POST","path":"/api/v1/appointments","status":400,"body":{"code":"INVALID_INPUT","message":"Некорректные данные подтверждения."}}
+API {"case":"KEY","step":5,"method":"POST","path":"/api/v1/appointments","status":400,"body":{"code":"INVALID_INPUT","message":"Некорректный ключ подтверждения."}}
+API {"case":"KEY","step":6,"method":"POST","path":"/api/v1/appointments","status":400,"body":{"code":"INVALID_INPUT","message":"Некорректный ключ подтверждения."}}
+API {"case":"JAR","step":1,"method":"GET","path":"/api/v1/health","status":200,"body":{"status":"UP"}}
+API {"case":"JAR","step":2,"method":"GET","path":"/api/v1/services","status":401,"body":{"code":"UNAUTHENTICATED","message":"Служебная аутентификация не пройдена."},"wwwAuthenticate":"Bearer"}
+API {"case":"JAR","step":3,"method":"GET","path":"/api/v1/services","status":200,"body":[]}
+API {"case":"JAR","step":4,"method":"GET","path":"/api/v1/appointments/me","status":200,"body":[]}
+API {"case":"JAR","step":5,"method":"POST","path":"/api/v1/appointments/{id}/cancel","status":404,"body":{"code":"NOT_FOUND","message":"Запись не найдена."}}
+API {"case":"JAR","step":6,"method":"POST","path":"/api/v1/appointments","status":400,"body":{"code":"INVALID_INPUT","message":"Недопустимые входные данные."}}
+API {"case":"JAR","step":7,"method":"GET","path":"/api/v1/slots","status":400,"body":{"code":"INVALID_INPUT","message":"Недопустимые входные данные."}}
+
+Фактический вывод макета:
+Успешный диалог (HTTP-ответы DIALOG 1–9)
+Клиент: /start
+Бот: [Записаться] [Мои записи]
+Клиент: Записаться
+Бот: Выберите услугу. [Консультация | Расширенная консультация]
+Клиент: Расширенная консультация
+Бот: Выберите специалиста. [Специалист А | Специалист Б]
+Клиент: Специалист А
+Бот: Выберите дату. [Дата 15.01.2030] [Назад] [В меню]
+Клиент: 15.01.2030
+Бот: Свободное время (Europe/Moscow): [11:00]
+Клиент: 11:00
+Бот: Расширенная консультация, Специалист А, 15.01.2030, 11:00–12:00, 60 мин, Europe/Moscow.
+Бот: [Подтвердить] [Назад] [В меню]
+Клиент: Подтвердить
+Бот: Запись подтверждена. Запись №2, Расширенная консультация, Специалист А, 15.01.2030, 11:00–12:00.
+Клиент: Мои записи
+Бот: Запись №2, Расширенная консультация, Специалист А, 15.01.2030, 11:00–12:00. [Отменить запись] [В меню]
+Клиент: Отменить запись
+Бот: Подтвердить отмену? [Да] [Назад]
+Клиент: Да
+Бот: Запись №2 отменена.
+Клиент: Мои записи
+Бот: Будущих записей нет. [История] [Записаться] [В меню]
+Клиент: История
+Бот: Запись №2, Расширенная консультация, Специалист А, 15.01.2030, 11:00–12:00. Статус: Отменена.
+Клиент: Выбрать дату 19.01.2030
+Бот: Свободного времени нет. Выберите другую дату или специалиста. [Назад] [В меню]
+
+Устаревшее подтверждение (HTTP-ответы S16.1, шаги 4–5)
+Клиент: Подтвердить выбранное ранее время
+Бот: Выбранное время уже занято.
+Бот: Обновлённые варианты: [10:00 | 11:30] [Назад]
+
+Потерянный ответ (имитация пропуска ответа S12.1, шаг 1)
+Клиент: Подтвердить
+Бот: Ответ сервера не получен. Результат пока неизвестен.
+Бот: [Мои записи] [Повторить подтверждение]
+Клиент: Повторить подтверждение с сохранённым ключом
+Бот: Запись №2, Консультация, Специалист А, 15.01.2030, 11:00–11:30. Запись подтверждена (HTTP 200).
+
+Отказы (HTTP-ответы S5, S13.1 и искусственный сбой)
+Бот (чужая или отсутствующая запись): Запись не найдена.
+Бот (401): Сервис временно недоступен.
+Бот (503): Сервис временно недоступен. [Повторить] [В меню]

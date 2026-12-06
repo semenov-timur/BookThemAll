@@ -111,7 +111,7 @@
           <mxGeometry x="10" y="65" width="207" height="52" as="geometry" />
         </mxCell>
         <mxCell id="CatalogRepository" value="" vertex="1" parent="1" style="rounded=0;html=0;strokeColor=#000000;strokeWidth=2;fillColor=#ffffff;">
-          <mxGeometry x="1545.0" y="80.0" width="700" height="249" as="geometry" />
+          <mxGeometry x="1545.0" y="80.0" width="700" height="274" as="geometry" />
         </mxCell>
         <mxCell id="CatalogRepository-stereotype" value="«interface»" vertex="1" parent="CatalogRepository" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=19;fontColor=#000000;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" connectable="0">
           <mxGeometry x="5" y="3" width="690" height="23" as="geometry" />
@@ -122,11 +122,11 @@
         <mxCell id="CatalogRepository-divider-0" value="" vertex="1" parent="CatalogRepository" style="rounded=0;strokeColor=none;fillColor=#000000;" connectable="0">
           <mxGeometry x="1" y="58" width="698" height="1" as="geometry" />
         </mxCell>
-        <mxCell id="CatalogRepository-part-0" value="+ findClient(clientId: long): Optional&lt;Client&gt;&#10;+ findClientByTelegramId(telegramId: long): Optional&lt;Client&gt;&#10;+ findSpecialist(specialistId: long): Optional&lt;Specialist&gt;&#10;+ findService(serviceId: long): Optional&lt;ServiceOffering&gt;&#10;+ findPair(specialistId: long, serviceId: long): Optional&lt;SpecialistService&gt;&#10;+ findAllSpecialists(): List&lt;Specialist&gt;&#10;+ findAllServices(): List&lt;ServiceOffering&gt;" vertex="1" parent="CatalogRepository" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=19;fontColor=#000000;fontStyle=0;align=left;verticalAlign=middle;spacing=0;" connectable="0">
-          <mxGeometry x="10" y="65" width="680" height="177" as="geometry" />
+        <mxCell id="CatalogRepository-part-0" value="+ findClient(clientId: long): Optional&lt;Client&gt;&#10;+ findClientByTelegramId(telegramId: long): Optional&lt;Client&gt;&#10;+ getOrCreateClient(telegramId: long): Client&#10;+ findSpecialist(specialistId: long): Optional&lt;Specialist&gt;&#10;+ findService(serviceId: long): Optional&lt;ServiceOffering&gt;&#10;+ findPair(specialistId: long, serviceId: long): Optional&lt;SpecialistService&gt;&#10;+ findAllSpecialists(): List&lt;Specialist&gt;&#10;+ findAllServices(): List&lt;ServiceOffering&gt;" vertex="1" parent="CatalogRepository" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=19;fontColor=#000000;fontStyle=0;align=left;verticalAlign=middle;spacing=0;" connectable="0">
+          <mxGeometry x="10" y="65" width="680" height="202" as="geometry" />
         </mxCell>
         <mxCell id="WorkIntervalRepository" value="" vertex="1" parent="1" style="rounded=0;html=0;strokeColor=#000000;strokeWidth=2;fillColor=#ffffff;">
-          <mxGeometry x="1545.0" y="343.0" width="700" height="99" as="geometry" />
+          <mxGeometry x="1545.0" y="368.0" width="700" height="99" as="geometry" />
         </mxCell>
         <mxCell id="WorkIntervalRepository-stereotype" value="«interface»" vertex="1" parent="WorkIntervalRepository" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=19;fontColor=#000000;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" connectable="0">
           <mxGeometry x="5" y="3" width="690" height="23" as="geometry" />
@@ -141,7 +141,7 @@
           <mxGeometry x="10" y="65" width="680" height="27" as="geometry" />
         </mxCell>
         <mxCell id="AppointmentRepository" value="" vertex="1" parent="1" style="rounded=0;html=0;strokeColor=#000000;strokeWidth=2;fillColor=#ffffff;">
-          <mxGeometry x="1545.0" y="455.0" width="700" height="274" as="geometry" />
+          <mxGeometry x="1545.0" y="480.0" width="700" height="274" as="geometry" />
         </mxCell>
         <mxCell id="AppointmentRepository-stereotype" value="«interface»" vertex="1" parent="AppointmentRepository" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=19;fontColor=#000000;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" connectable="0">
           <mxGeometry x="5" y="3" width="690" height="23" as="geometry" />
@@ -414,7 +414,7 @@
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="2325.0" y="217.4" />
-              <mxPoint x="2325.0" y="204.5" />
+              <mxPoint x="2325.0" y="217.0" />
             </Array>
           </mxGeometry>
         </mxCell>
@@ -422,7 +422,7 @@
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="2315.0" y="353.9" />
-              <mxPoint x="2315.0" y="392.5" />
+              <mxPoint x="2315.0" y="417.5" />
             </Array>
           </mxGeometry>
         </mxCell>
@@ -430,7 +430,7 @@
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="2305.0" y="486.5" />
-              <mxPoint x="2305.0" y="592.0" />
+              <mxPoint x="2305.0" y="617.0" />
             </Array>
           </mxGeometry>
         </mxCell>

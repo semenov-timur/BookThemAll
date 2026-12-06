@@ -116,7 +116,7 @@ class SharedScenarioTests {
 
   private record StepResult(ObjectNode result, List<AppointmentView> views) {}
 
-  private static final class Fixture {
+  static final class Fixture {
 
     private final ObjectNode numericIds;
     private final ZoneId timezone;
@@ -232,11 +232,11 @@ class SharedScenarioTests {
       result.put("status", appointment.status().name());
     }
 
-    private long id(String group, JsonNode row, String field) {
+    long id(String group, JsonNode row, String field) {
       return numericIds.required(group).required(text(row, field)).asLong();
     }
 
-    private String alias(String group, long id) {
+    String alias(String group, long id) {
       return numericIds.required(group).propertyStream()
           .filter(entry -> entry.getValue().asLong() == id)
           .map(Map.Entry::getKey)
@@ -244,7 +244,7 @@ class SharedScenarioTests {
           .orElseThrow(() -> new AssertionError("Неизвестный ID " + group + ": " + id));
     }
 
-    private void bindNewAppointment(String logicalId, long actualId, String label) {
+    void bindNewAppointment(String logicalId, long actualId, String label) {
       ObjectNode ids = (ObjectNode) numericIds.required("appointments");
       assertFalse(ids.has(logicalId), label + ", повторное назначение логического ID");
       assertTrue(actualId > 0, label + ", ID новой записи");
@@ -270,6 +270,14 @@ class SharedScenarioTests {
       }
       result.put("request_key", row.requestKey());
       return result;
+    }
+
+    InMemoryBookingRepository repository() {
+      return repository;
+    }
+
+    ZoneId timezone() {
+      return timezone;
     }
 
     ArrayNode snapshot() {
@@ -322,20 +330,20 @@ class SharedScenarioTests {
     }
   }
 
-  private static JsonNode readFixture(String name) throws IOException {
+  static JsonNode readFixture(String name) throws IOException {
     try (InputStream stream = SharedScenarioTests.class.getResourceAsStream("/scenarios/" + name)) {
       assertNotNull(stream, "Отсутствуют общие тестовые данные " + name);
       return JSON.readTree(stream);
     }
   }
 
-  private static ArrayNode sortedRows(JsonNode rows) {
+  static ArrayNode sortedRows(JsonNode rows) {
     ArrayNode sorted = JSON.createArrayNode();
     rows.valueStream().sorted(Comparator.comparing(row -> text(row, "id"))).forEach(sorted::add);
     return sorted;
   }
 
-  private static String text(JsonNode row, String name) {
+  static String text(JsonNode row, String name) {
     return row.required(name).asString();
   }
 
@@ -343,7 +351,7 @@ class SharedScenarioTests {
     return OffsetDateTime.parse(text(row, name));
   }
 
-  private static Instant instant(JsonNode row, String name) {
+  static Instant instant(JsonNode row, String name) {
     return offset(row, name).toInstant();
   }
 

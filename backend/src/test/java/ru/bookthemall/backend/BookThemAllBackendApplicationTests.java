@@ -1,7 +1,9 @@
 package ru.bookthemall.backend;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import jakarta.validation.Validator;
@@ -12,7 +14,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
-@SpringBootTest
+@SpringBootTest(properties = "bookthemall.service-token=")
 @AutoConfigureMockMvc
 class BookThemAllBackendApplicationTests {
 
@@ -25,6 +27,16 @@ class BookThemAllBackendApplicationTests {
   @Test
   void contextLoadsWithValidation() {
     assertNotNull(validator);
+  }
+
+  @Test
+  void absentSecretKeepsBusinessRoutesClosed() throws Exception {
+    mockMvc.perform(get("/api/v1/health"))
+        .andExpect(status().isServiceUnavailable())
+        .andExpect(jsonPath("$.code").value("SERVICE_UNAVAILABLE"));
+    mockMvc.perform(get("/api/v1/services"))
+        .andExpect(status().isServiceUnavailable())
+        .andExpect(jsonPath("$.code").value("SERVICE_UNAVAILABLE"));
   }
 
   @Test
