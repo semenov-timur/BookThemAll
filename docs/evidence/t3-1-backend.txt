@@ -1,0 +1,355 @@
+T3.1. Создание и проверка серверного проекта Spring Boot, 2026-12-19
+Среда macOS 26.3, arm64; явно выбран Temurin 17.0.20.1.
+Spring Boot 4.2.0, Maven Wrapper 3.3.4 (only-script), Maven 3.10.3.
+Шаблон: Spring Initializr, зависимости web,validation; Maven обновлён до 3.10.3.
+SHA-512 ZIP Maven сравнен с https://downloads.apache.org/maven/maven-3/3.10.3/binaries/apache-maven-3.10.3-bin.zip.sha512.
+SHA-256 ZIP закреплён в backend/.mvn/wrapper/maven-wrapper.properties.
+SHA-512: 008350813d96c3c8acfb9aab794f4ee6604d6834a48b313201a4dbd37836b65b1a116dd1f70a6352155fd9cde0296574beb00ee74e9d3484ecd233932d298fe9
+SHA-256: 2de8fb0ea3128cf57d070602a2aa05821647943e1e09bd36f29eb1f7b2bd935d
+Версии файлов (Git blob SHA):
+  backend/pom.xml: cb60c339825ec734bdf8aa91a106a92982889ada
+  backend/.mvn/wrapper/maven-wrapper.properties: 3d564fec878cd27734906eabbaabed71821028dd
+  backend/src/main/java/ru/bookthemall/backend/BookThemAllBackendApplication.java: f057386963ec0c66bf520191ab14d73f30908e65
+  backend/src/test/java/ru/bookthemall/backend/BookThemAllBackendApplicationTests.java: 881d6178741f84b4c6674eb9998b2d5f31865e4b
+  backend/src/test/java/ru/bookthemall/backend/WebInfrastructureTests.java: 2701e38fca4eb1bff4fd389d73529d78804b7562
+В выводе обезличены локальные пути и имя пользователя.
+
+Команды из backend/:
+export JAVA_HOME="$(/usr/libexec/java_home -v 17)"
+export PATH="$JAVA_HOME/bin:$PATH"
+export MAVEN_USER_HOME="$PWD/.local/maven"
+
+$ ./mvnw -v
+Apache Maven 3.10.3 (4234abdc589185140e07bdddc1df8641e20288df)
+Maven home: <корень проекта>/backend/.local/maven/wrapper/dists/apache-maven-3.10.3/13a69af3
+Java version: 17.0.20.1, vendor: Eclipse Adoptium, runtime: <домашний каталог>/Library/Java/JavaVirtualMachines/temurin-17.0.20.1/Contents/Home
+Default locale: en_US, platform encoding: UTF-8, time zone: Europe/Moscow
+OS name: "mac os x", version: "26.3", arch: "aarch64", family: "mac"
+
+$ ./mvnw -B -ntp -Dmaven.repo.local="$MAVEN_USER_HOME/repository" clean verify
+[INFO] Scanning for projects...
+[INFO] Loaded 24955 auto-discovered prefixes for remote repository central (prefixes-central.txt)
+[INFO]
+[INFO] -----------------< ru.bookthemall:bookthemall-backend >-----------------
+[INFO] Building BookThemAll Backend 0.0.1-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO]
+[INFO] --- clean:3.5.0:clean (default-clean) @ bookthemall-backend ---
+[INFO]
+[INFO] --- resources:3.5.0:resources (default-resources) @ bookthemall-backend ---
+[INFO] Copying 1 resource from src/main/resources to target/classes
+[INFO] Copying 0 resource from src/main/resources to target/classes
+[INFO]
+[INFO] --- compiler:3.16.0:compile (default-compile) @ bookthemall-backend ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 1 source file with javac [debug parameters release 17] to target/classes
+[INFO]
+[INFO] --- resources:3.5.0:testResources (default-testResources) @ bookthemall-backend ---
+[INFO] skip non existing resourceDirectory <корень проекта>/backend/src/test/resources
+[INFO]
+[INFO] --- compiler:3.16.0:testCompile (default-testCompile) @ bookthemall-backend ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 2 source files with javac [debug parameters release 17] to target/test-classes
+[INFO]
+[INFO] --- surefire:3.6.1:test (default-test) @ bookthemall-backend ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO]
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running ru.bookthemall.backend.BookThemAllBackendApplicationTests
+02:30:19.280 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [ru.bookthemall.backend.BookThemAllBackendApplicationTests]: BookThemAllBackendApplicationTests does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+02:30:19.321 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration ru.bookthemall.backend.BookThemAllBackendApplication for test class ru.bookthemall.backend.BookThemAllBackendApplicationTests
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v4.2.0)
+
+2026-12-19T02:30:19.460+03:00  INFO 83682 --- [bookthemall-backend] [           main] r.b.b.BookThemAllBackendApplicationTests : Starting BookThemAllBackendApplicationTests using Java 17.0.20.1 with PID 83682 (started by <пользователь> in <корень проекта>/backend)
+2026-12-19T02:30:19.461+03:00  INFO 83682 --- [bookthemall-backend] [           main] r.b.b.BookThemAllBackendApplicationTests : No active profile set, falling back to 1 default profile: "default"
+2026-12-19T02:30:19.804+03:00  INFO 83682 --- [bookthemall-backend] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-19T02:30:19.805+03:00  INFO 83682 --- [bookthemall-backend] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-19T02:30:19.806+03:00  INFO 83682 --- [bookthemall-backend] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 0 ms
+2026-12-19T02:30:19.815+03:00  INFO 83682 --- [bookthemall-backend] [           main] r.b.b.BookThemAllBackendApplicationTests : Started BookThemAllBackendApplicationTests in 0.444 seconds (process running for 0.823)
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.022 s -- in ru.bookthemall.backend.BookThemAllBackendApplicationTests
+[INFO] Running ru.bookthemall.backend.WebInfrastructureTests
+2026-12-19T02:30:20.245+03:00  INFO 83682 --- [bookthemall-backend] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [ru.bookthemall.backend.WebInfrastructureTests]: WebInfrastructureTests does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-19T02:30:20.247+03:00  INFO 83682 --- [bookthemall-backend] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration ru.bookthemall.backend.BookThemAllBackendApplication for test class ru.bookthemall.backend.WebInfrastructureTests
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v4.2.0)
+
+2026-12-19T02:30:20.258+03:00  INFO 83682 --- [bookthemall-backend] [           main] r.b.backend.WebInfrastructureTests       : Starting WebInfrastructureTests using Java 17.0.20.1 with PID 83682 (started by <пользователь> in <корень проекта>/backend)
+2026-12-19T02:30:20.258+03:00  INFO 83682 --- [bookthemall-backend] [           main] r.b.backend.WebInfrastructureTests       : No active profile set, falling back to 1 default profile: "default"
+2026-12-19T02:30:20.330+03:00  INFO 83682 --- [bookthemall-backend] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-19T02:30:20.331+03:00  INFO 83682 --- [bookthemall-backend] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-19T02:30:20.331+03:00  INFO 83682 --- [bookthemall-backend] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 0 ms
+2026-12-19T02:30:20.339+03:00  INFO 83682 --- [bookthemall-backend] [           main] r.b.backend.WebInfrastructureTests       : Started WebInfrastructureTests in 0.09 seconds (process running for 1.347)
+2026-12-19T02:30:20.412+03:00  WARN 83682 --- [bookthemall-backend] [           main] .w.s.m.s.DefaultHandlerExceptionResolver : Resolved [org.springframework.web.bind.MethodArgumentNotValidException: Validation failed for argument [0] in public ru.bookthemall.backend.WebInfrastructureTests$ProbeRequest ru.bookthemall.backend.WebInfrastructureTests$ProbeController.echo(ru.bookthemall.backend.WebInfrastructureTests$ProbeRequest): [Field error in object 'probeRequest' on field 'value': rejected value [   ]; codes [NotBlank.probeRequest.value,NotBlank.value,NotBlank.java.lang.String,NotBlank]; arguments [org.springframework.context.support.DefaultMessageSourceResolvable: codes [probeRequest.value,value]; arguments []; default message [value]]; default message [must not be blank]] ]
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.170 s -- in ru.bookthemall.backend.WebInfrastructureTests
+[INFO]
+[INFO] Results:
+[INFO]
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
+[INFO]
+[INFO]
+[INFO] --- jar:3.5.1:jar (default-jar) @ bookthemall-backend ---
+[INFO] Building jar: <корень проекта>/backend/target/bookthemall-backend-0.0.1-SNAPSHOT.jar
+[INFO]
+[INFO] --- spring-boot:4.2.0:repackage (repackage) @ bookthemall-backend ---
+[INFO] Replacing main artifact <корень проекта>/backend/target/bookthemall-backend-0.0.1-SNAPSHOT.jar with repackaged archive, adding nested dependencies in BOOT-INF/.
+[INFO] The original artifact has been renamed to <корень проекта>/backend/target/bookthemall-backend-0.0.1-SNAPSHOT.jar.original
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  49.972 s
+[INFO] Finished at: 2026-12-19T02:30:29+03:00
+[INFO] ------------------------------------------------------------------------
+
+$ ./mvnw -B -ntp -Dmaven.repo.local="$MAVEN_USER_HOME/repository" dependency:tree -DoutputFile=/tmp/bookthemall-t31-dependencies.txt
+[INFO] Scanning for projects...
+[INFO] Loaded 24955 auto-discovered prefixes for remote repository central (prefixes-central.txt)
+[INFO]
+[INFO] -----------------< ru.bookthemall:bookthemall-backend >-----------------
+[INFO] Building BookThemAll Backend 0.0.1-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO]
+[INFO] --- dependency:3.11.0:tree (default-cli) @ bookthemall-backend ---
+[INFO] Wrote dependency tree to: /tmp/bookthemall-t31-dependencies.txt
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  10.907 s
+[INFO] Finished at: 2026-12-19T02:31:04+03:00
+[INFO] ------------------------------------------------------------------------
+
+Дерево зависимостей
+ru.bookthemall:bookthemall-backend:jar:0.0.1-SNAPSHOT
++- org.springframework.boot:spring-boot-starter-validation:jar:4.2.0:compile
+|  +- org.springframework.boot:spring-boot-starter:jar:4.2.0:compile
+|  |  +- org.springframework.boot:spring-boot-starter-logging:jar:4.2.0:compile
+|  |  |  +- ch.qos.logback:logback-classic:jar:1.6.6:compile
+|  |  |  |  \- ch.qos.logback:logback-core:jar:1.6.6:compile
+|  |  |  +- org.apache.logging.log4j:log4j-to-slf4j:jar:2.26.1:compile
+|  |  |  |  \- org.apache.logging.log4j:log4j-api:jar:2.26.1:compile
+|  |  |  \- org.slf4j:jul-to-slf4j:jar:2.0.20:compile
+|  |  +- org.springframework.boot:spring-boot-autoconfigure:jar:4.2.0:compile
+|  |  +- jakarta.annotation:jakarta.annotation-api:jar:3.0.0:compile
+|  |  \- org.yaml:snakeyaml:jar:2.7:compile
+|  \- org.springframework.boot:spring-boot-validation:jar:4.2.0:compile
+|     +- org.springframework.boot:spring-boot:jar:4.2.0:compile
+|     |  \- org.springframework:spring-context:jar:7.1.0:compile
+|     +- org.apache.tomcat.embed:tomcat-embed-el:jar:11.0.27:compile
+|     \- org.hibernate.validator:hibernate-validator:jar:9.1.6.Final:compile
+|        +- jakarta.validation:jakarta.validation-api:jar:3.1.1:compile
+|        +- org.jboss.logging:jboss-logging:jar:3.6.3.Final:compile
+|        \- com.fasterxml:classmate:jar:1.8.0:compile
++- org.springframework.boot:spring-boot-starter-webmvc:jar:4.2.0:compile
+|  +- org.springframework.boot:spring-boot-starter-jackson:jar:4.2.0:compile
+|  |  \- org.springframework.boot:spring-boot-jackson:jar:4.2.0:compile
+|  |     \- tools.jackson.core:jackson-databind:jar:3.1.8:compile
+|  |        +- com.fasterxml.jackson.core:jackson-annotations:jar:2.21:compile
+|  |        \- tools.jackson.core:jackson-core:jar:3.1.8:compile
+|  +- org.springframework.boot:spring-boot-starter-tomcat:jar:4.2.0:compile
+|  |  +- org.springframework.boot:spring-boot-starter-tomcat-runtime:jar:4.2.0:compile
+|  |  |  +- org.apache.tomcat.embed:tomcat-embed-core:jar:11.0.27:compile
+|  |  |  \- org.apache.tomcat.embed:tomcat-embed-websocket:jar:11.0.27:compile
+|  |  \- org.springframework.boot:spring-boot-tomcat:jar:4.2.0:compile
+|  +- org.springframework.boot:spring-boot-http-converter:jar:4.2.0:compile
+|  |  \- org.springframework:spring-web:jar:7.1.0:compile
+|  |     +- org.springframework:spring-beans:jar:7.1.0:compile
+|  |     \- io.micrometer:micrometer-observation:jar:1.18.0:compile
+|  |        \- io.micrometer:micrometer-commons:jar:1.18.0:compile
+|  \- org.springframework.boot:spring-boot-webmvc:jar:4.2.0:compile
+|     +- org.springframework.boot:spring-boot-servlet:jar:4.2.0:compile
+|     \- org.springframework:spring-webmvc:jar:7.1.0:compile
+|        +- org.springframework:spring-aop:jar:7.1.0:compile
+|        \- org.springframework:spring-expression:jar:7.1.0:compile
++- org.springframework.boot:spring-boot-starter-validation-test:jar:4.2.0:test
+|  \- org.springframework.boot:spring-boot-starter-test:jar:4.2.0:test
+|     +- org.springframework.boot:spring-boot-test:jar:4.2.0:test
+|     +- org.springframework.boot:spring-boot-test-autoconfigure:jar:4.2.0:test
+|     +- com.jayway.jsonpath:json-path:jar:3.0.0:test
+|     |  \- org.slf4j:slf4j-api:jar:2.0.20:compile
+|     +- jakarta.xml.bind:jakarta.xml.bind-api:jar:4.0.5:test
+|     |  \- jakarta.activation:jakarta.activation-api:jar:2.1.4:test
+|     +- net.minidev:json-smart:jar:2.6.1:test
+|     |  \- net.minidev:accessors-smart:jar:2.6.1:test
+|     |     \- org.ow2.asm:asm:jar:9.11.1:test
+|     +- org.assertj:assertj-core:jar:3.27.7:test
+|     |  \- net.bytebuddy:byte-buddy:jar:1.18.17:test
+|     +- org.awaitility:awaitility:jar:4.3.0:test
+|     +- org.hamcrest:hamcrest:jar:3.0:test
+|     +- org.junit.jupiter:junit-jupiter:jar:6.1.3:test
+|     |  +- org.junit.jupiter:junit-jupiter-api:jar:6.1.3:test
+|     |  |  +- org.opentest4j:opentest4j:jar:1.3.0:test
+|     |  |  +- org.junit.platform:junit-platform-commons:jar:6.1.3:test
+|     |  |  \- org.apiguardian:apiguardian-api:jar:1.1.2:test
+|     |  +- org.junit.jupiter:junit-jupiter-params:jar:6.1.3:test
+|     |  \- org.junit.jupiter:junit-jupiter-engine:jar:6.1.3:test
+|     |     \- org.junit.platform:junit-platform-engine:jar:6.1.3:test
+|     +- org.mockito:mockito-core:jar:5.24.0:test
+|     |  +- net.bytebuddy:byte-buddy-agent:jar:1.18.17:test
+|     |  \- org.objenesis:objenesis:jar:3.3:test
+|     +- org.mockito:mockito-junit-jupiter:jar:5.24.0:test
+|     +- org.skyscreamer:jsonassert:jar:1.5.3:test
+|     |  \- com.vaadin.external.google:android-json:jar:0.0.20131108.vaadin1:test
+|     +- org.springframework:spring-core:jar:7.1.0:compile
+|     |  +- commons-logging:commons-logging:jar:1.4.0:compile
+|     |  \- org.jspecify:jspecify:jar:1.0.1:compile
+|     +- org.springframework:spring-test:jar:7.1.0:test
+|     \- org.xmlunit:xmlunit-core:jar:2.14.0:test
+\- org.springframework.boot:spring-boot-starter-webmvc-test:jar:4.2.0:test
+   +- org.springframework.boot:spring-boot-starter-jackson-test:jar:4.2.0:test
+   +- org.springframework.boot:spring-boot-webmvc-test:jar:4.2.0:test
+   |  \- org.springframework.boot:spring-boot-web-server:jar:4.2.0:compile
+   \- org.springframework.boot:spring-boot-resttestclient:jar:4.2.0:test
+
+$ ./mvnw -o -B -ntp -Dmaven.repo.local="$MAVEN_USER_HOME/repository" clean verify
+[INFO] Scanning for projects...
+[INFO] Loaded 24955 auto-discovered prefixes for remote repository central (prefixes-central.txt)
+[INFO]
+[INFO] -----------------< ru.bookthemall:bookthemall-backend >-----------------
+[INFO] Building BookThemAll Backend 0.0.1-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO]
+[INFO] --- clean:3.5.0:clean (default-clean) @ bookthemall-backend ---
+[INFO] Deleting <корень проекта>/backend/target
+[INFO]
+[INFO] --- resources:3.5.0:resources (default-resources) @ bookthemall-backend ---
+[INFO] Copying 1 resource from src/main/resources to target/classes
+[INFO] Copying 0 resource from src/main/resources to target/classes
+[INFO]
+[INFO] --- compiler:3.16.0:compile (default-compile) @ bookthemall-backend ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 1 source file with javac [debug parameters release 17] to target/classes
+[INFO]
+[INFO] --- resources:3.5.0:testResources (default-testResources) @ bookthemall-backend ---
+[INFO] skip non existing resourceDirectory <корень проекта>/backend/src/test/resources
+[INFO]
+[INFO] --- compiler:3.16.0:testCompile (default-testCompile) @ bookthemall-backend ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 2 source files with javac [debug parameters release 17] to target/test-classes
+[INFO]
+[INFO] --- surefire:3.6.1:test (default-test) @ bookthemall-backend ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO]
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running ru.bookthemall.backend.BookThemAllBackendApplicationTests
+02:32:01.253 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [ru.bookthemall.backend.BookThemAllBackendApplicationTests]: BookThemAllBackendApplicationTests does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+02:32:01.291 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration ru.bookthemall.backend.BookThemAllBackendApplication for test class ru.bookthemall.backend.BookThemAllBackendApplicationTests
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v4.2.0)
+
+2026-12-19T02:32:01.415+03:00  INFO 84193 --- [bookthemall-backend] [           main] r.b.b.BookThemAllBackendApplicationTests : Starting BookThemAllBackendApplicationTests using Java 17.0.20.1 with PID 84193 (started by <пользователь> in <корень проекта>/backend)
+2026-12-19T02:32:01.416+03:00  INFO 84193 --- [bookthemall-backend] [           main] r.b.b.BookThemAllBackendApplicationTests : No active profile set, falling back to 1 default profile: "default"
+2026-12-19T02:32:01.750+03:00  INFO 84193 --- [bookthemall-backend] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-19T02:32:01.751+03:00  INFO 84193 --- [bookthemall-backend] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-19T02:32:01.752+03:00  INFO 84193 --- [bookthemall-backend] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 1 ms
+2026-12-19T02:32:01.762+03:00  INFO 84193 --- [bookthemall-backend] [           main] r.b.b.BookThemAllBackendApplicationTests : Started BookThemAllBackendApplicationTests in 0.429 seconds (process running for 0.778)
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 21.91 s -- in ru.bookthemall.backend.BookThemAllBackendApplicationTests
+[INFO] Running ru.bookthemall.backend.WebInfrastructureTests
+2026-12-19T02:32:23.106+03:00  INFO 84193 --- [bookthemall-backend] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [ru.bookthemall.backend.WebInfrastructureTests]: WebInfrastructureTests does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-19T02:32:23.108+03:00  INFO 84193 --- [bookthemall-backend] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration ru.bookthemall.backend.BookThemAllBackendApplication for test class ru.bookthemall.backend.WebInfrastructureTests
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v4.2.0)
+
+2026-12-19T02:32:23.128+03:00  INFO 84193 --- [bookthemall-backend] [           main] r.b.backend.WebInfrastructureTests       : Starting WebInfrastructureTests using Java 17.0.20.1 with PID 84193 (started by <пользователь> in <корень проекта>/backend)
+2026-12-19T02:32:23.129+03:00  INFO 84193 --- [bookthemall-backend] [           main] r.b.backend.WebInfrastructureTests       : No active profile set, falling back to 1 default profile: "default"
+2026-12-19T02:32:23.198+03:00  INFO 84193 --- [bookthemall-backend] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-19T02:32:23.199+03:00  INFO 84193 --- [bookthemall-backend] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-19T02:32:23.199+03:00  INFO 84193 --- [bookthemall-backend] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 0 ms
+2026-12-19T02:32:23.202+03:00  INFO 84193 --- [bookthemall-backend] [           main] r.b.backend.WebInfrastructureTests       : Started WebInfrastructureTests in 0.09 seconds (process running for 22.218)
+2026-12-19T02:32:23.264+03:00  WARN 84193 --- [bookthemall-backend] [           main] .w.s.m.s.DefaultHandlerExceptionResolver : Resolved [org.springframework.web.bind.MethodArgumentNotValidException: Validation failed for argument [0] in public ru.bookthemall.backend.WebInfrastructureTests$ProbeRequest ru.bookthemall.backend.WebInfrastructureTests$ProbeController.echo(ru.bookthemall.backend.WebInfrastructureTests$ProbeRequest): [Field error in object 'probeRequest' on field 'value': rejected value [   ]; codes [NotBlank.probeRequest.value,NotBlank.value,NotBlank.java.lang.String,NotBlank]; arguments [org.springframework.context.support.DefaultMessageSourceResolvable: codes [probeRequest.value,value]; arguments []; default message [value]]; default message [must not be blank]] ]
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.159 s -- in ru.bookthemall.backend.WebInfrastructureTests
+[INFO]
+[INFO] Results:
+[INFO]
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
+[INFO]
+[INFO]
+[INFO] --- jar:3.5.1:jar (default-jar) @ bookthemall-backend ---
+[INFO] Building jar: <корень проекта>/backend/target/bookthemall-backend-0.0.1-SNAPSHOT.jar
+[INFO]
+[INFO] --- spring-boot:4.2.0:repackage (repackage) @ bookthemall-backend ---
+[INFO] Replacing main artifact <корень проекта>/backend/target/bookthemall-backend-0.0.1-SNAPSHOT.jar with repackaged archive, adding nested dependencies in BOOT-INF/.
+[INFO] The original artifact has been renamed to <корень проекта>/backend/target/bookthemall-backend-0.0.1-SNAPSHOT.jar.original
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  23.359 s
+[INFO] Finished at: 2026-12-19T02:32:23+03:00
+[INFO] ------------------------------------------------------------------------
+
+$ "$JAVA_HOME/bin/java" -jar target/bookthemall-backend-0.0.1-SNAPSHOT.jar --server.address=127.0.0.1 --server.port=0 --spring.main.banner-mode=off
+2026-12-19T02:33:10.068+03:00  INFO 84305 --- [bookthemall-backend] [           main] r.b.b.BookThemAllBackendApplication      : Starting BookThemAllBackendApplication v0.0.1-SNAPSHOT using Java 17.0.20.1 with PID 84305 (<корень проекта>/backend/target/bookthemall-backend-0.0.1-SNAPSHOT.jar started by <пользователь> in <корень проекта>/backend)
+2026-12-19T02:33:10.070+03:00  INFO 84305 --- [bookthemall-backend] [           main] r.b.b.BookThemAllBackendApplication      : No active profile set, falling back to 1 default profile: "default"
+2026-12-19T02:33:10.351+03:00  INFO 84305 --- [bookthemall-backend] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat initialized with port 0 (http)
+2026-12-19T02:33:10.356+03:00  INFO 84305 --- [bookthemall-backend] [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-12-19T02:33:10.356+03:00  INFO 84305 --- [bookthemall-backend] [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/11.0.27]
+2026-12-19T02:33:10.365+03:00  INFO 84305 --- [bookthemall-backend] [           main] b.w.c.s.WebApplicationContextInitializer : Root WebApplicationContext: initialization completed in 279 ms
+2026-12-19T02:33:10.485+03:00  INFO 84305 --- [bookthemall-backend] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat started on port 56093 (http) with context path '/'
+2026-12-19T02:33:10.494+03:00  INFO 84305 --- [bookthemall-backend] [           main] r.b.b.BookThemAllBackendApplication      : Started BookThemAllBackendApplication in 0.579 seconds (process running for 0.735)
+2026-12-19T02:33:10.609+03:00  INFO 84305 --- [bookthemall-backend] [1-auto-1-exec-1] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-12-19T02:33:10.609+03:00  INFO 84305 --- [bookthemall-backend] [1-auto-1-exec-1] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2026-12-19T02:33:10.610+03:00  INFO 84305 --- [bookthemall-backend] [1-auto-1-exec-1] o.s.web.servlet.DispatcherServlet        : Completed initialization in 1 ms
+2026-12-19T02:33:10.637+03:00  INFO 84305 --- [bookthemall-backend] [ionShutdownHook] o.s.boot.tomcat.GracefulShutdown         : Commencing graceful shutdown. Waiting for active requests to complete
+2026-12-19T02:33:10.639+03:00  INFO 84305 --- [bookthemall-backend] [tomcat-shutdown] o.s.boot.tomcat.GracefulShutdown         : Graceful shutdown complete
+
+Результат локальной проверки JAR (временная программа /tmp/bookthemall-t31-smoke.py)
+JAR: Spring Boot 4.2.0; Start-Class корректен; class major 61 (Java 17).
+В JAR отсутствуют тестовые классы и библиотеки PostgreSQL, JPA, Flyway.
+GET /: HTTP 404
+POST /__test__/validation: HTTP 404
+Упакованное приложение успешно запущено на 127.0.0.1, случайный порт; внешний сервер БД не подключён.
+Тестовый процесс завершён.
+
+Проверка состава дерева: JUnit Jupiter 6.1.3, Spring Test 7.1.0, Hibernate Validator 9.1.6.Final; зависимости интеграционного этапа отсутствуют.
+
+Имена выполненных тестов из Surefire XML:
+ru.bookthemall.backend.BookThemAllBackendApplicationTests.testProbeIsAbsentFromApplicationContext: PASSED
+ru.bookthemall.backend.BookThemAllBackendApplicationTests.contextLoadsWithValidation: PASSED
+ru.bookthemall.backend.WebInfrastructureTests.validJsonReturnsResponse: PASSED
+ru.bookthemall.backend.WebInfrastructureTests.blankValueIsRejected: PASSED
+
+Скрипты mvnw и mvnw.cmd совпадают с полученным шаблоном Spring Initializr. Maven выбран в properties; SHA-256 совпадает с проверенным архивом.
+
+$ prototype/.venv/bin/python -m pytest -q prototype/tests
+..................................                                       [100%]
+34 passed in 0.08s
+Код завершения: 0
+
+$ prototype/.venv/bin/python -m ruff check prototype
+All checks passed!
+Код завершения: 0
