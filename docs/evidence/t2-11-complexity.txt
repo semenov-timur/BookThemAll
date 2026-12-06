@@ -1,0 +1,138 @@
+T2.11. Трассировка алгоритмов и сверка материалов второй реперной точки, 2026-12-19
+Среда macOS 26.3, arm64, Python 3.14.7, prototype/.venv.
+Версии исходников (Git blob SHA):
+  prototype/booking.py: 84ad89a2968c81ec14692e8bd51562b50b00682e
+  prototype/main.py: a8dbb0a7155322f63fd277ad6d9277adcef24010
+  prototype/tests/test_booking.py: 3feafd199193027a04701093a8564ab0b0acb3e7
+  prototype/tests/test_demo.py: 85b9703a4f6af6e3bd5f1c9fe156691770ff3eb0
+Ожидания до трассировки: S1 C=4, B=1, K=3, 4 проверки пары; S2 C=4, B=1, K=1, 3 проверки пары; S6 C=4, B=0, K=4, 0 проверок пар.
+Для создания на базе N=1: 3 прохода списка записей, 2 проверки ID; последующие повтор, просмотр и отмена при N=2 — по одному проходу.
+Трассировка считает операции реальных функций без изменения исходников. Время исполнения и объём памяти в байтах не измеряются.
+
+$ PYTHONPATH="$PWD" prototype/.venv/bin/python /tmp/bookthemall-t211-trace.py
+Поиск — реальные итерации и проверки пар:
+S1: D=8, W0=2, W=1, N=1, B=1, C=4, вызовов _overlaps=4, проверок пар=4, K=3, начала=10:00, 11:00, 11:30
+S2: D=8, W0=2, W=1, N=1, B=1, C=4, вызовов _overlaps=3, проверок пар=3, K=1, начала=11:00
+S6: D=8, W0=2, W=1, N=1, B=0, C=4, вызовов _overlaps=4, проверок пар=0, K=4, начала=10:00, 10:30, 11:00, 11:30
+
+Создание, повтор, просмотр и отмена — проходы списка appointments:
+Новая запись C2: проходов appointments=3, просмотрено строк=3, проверок ID=2, код=CREATED
+Повтор C2: проходов appointments=1, просмотрено строк=2, код=REPLAYED
+Просмотр C2: проходов appointments=1, просмотрено строк=2, код=OK
+Чужая отмена C3: проходов appointments=1, просмотрено строк=2, код=NOT_FOUND
+Отмена C2: проходов appointments=1, просмотрено строк=2, код=OK
+Полные ожидаемые ответы и состояния совпали. Исходный код не изменялся.
+Код завершения: 0
+
+$ prototype/.venv/bin/python -m pytest -q prototype/tests
+..................................                                       [100%]
+34 passed in 0.07s
+Код завершения: 0
+
+$ prototype/.venv/bin/python -m ruff check prototype
+All checks passed!
+Код завершения: 0
+
+$ prototype/.venv/bin/python -m ruff check --select E,F,I --line-length 79 prototype
+All checks passed!
+Код завершения: 0
+
+$ prototype/.venv/bin/python -m ruff format --check --line-length 79 prototype
+4 files already formatted
+Код завершения: 0
+
+$ prototype/.venv/bin/python prototype/main.py
+BookThemAll — демонстрация онлайн-записи
+Дата и часы: 15.01.2030 09:00 (Europe/Moscow)
+Специалист А, U30 — 30 минут, U60 — 60 минут.
+Исходное состояние (записей: 1)
+  P1 | клиент C1 | A/U30 | 10:30–11:00 | подтверждена (CONFIRMED)
+
+1. Поиск свободного времени
+A/U30: 10:00, 11:00, 11:30
+A/U60: 11:00
+C2 и C3 выбрали U60 на 11:00 до подтверждения.
+
+2. Пересечение с исходной записью
+Подтверждение C2 на 10:00: время уже занято (SLOT_TAKEN)
+Состояние после попытки (записей: 1)
+  P1 | клиент C1 | A/U30 | 10:30–11:00 | подтверждена (CONFIRMED)
+
+3. Создание и повтор команды
+Подтверждение C2 на 11:00: запись создана (CREATED)
+  Запись P2, статус CONFIRMED
+Состояние после создания (записей: 2)
+  P1 | клиент C1 | A/U30 | 10:30–11:00 | подтверждена (CONFIRMED)
+  P2 | клиент C2 | A/U60 | 11:00–12:00 | подтверждена (CONFIRMED)
+Повтор команды C2: возвращена ранее созданная запись (REPLAYED)
+  Запись P2, статус CONFIRMED
+Состояние после повтора (записей: 2)
+  P1 | клиент C1 | A/U30 | 10:30–11:00 | подтверждена (CONFIRMED)
+  P2 | клиент C2 | A/U60 | 11:00–12:00 | подтверждена (CONFIRMED)
+
+4. Конфликт независимых подтверждений
+Подтверждение C3 на 11:00: время уже занято (SLOT_TAKEN)
+Состояние после конфликта (записей: 2)
+  P1 | клиент C1 | A/U30 | 10:30–11:00 | подтверждена (CONFIRMED)
+  P2 | клиент C2 | A/U60 | 11:00–12:00 | подтверждена (CONFIRMED)
+A/U60: нет свободного времени
+
+5. Просмотр будущих записей клиента
+Записи C2 (записей: 1)
+  P2 | клиент C2 | A/U60 | 11:00–12:00 | подтверждена (CONFIRMED)
+
+6. Отмена и повторный поиск
+Отмена C2 записи P2: выполнено (OK)
+  Запись P2, статус CANCELLED
+Состояние после отмены (записей: 2)
+  P1 | клиент C1 | A/U30 | 10:30–11:00 | подтверждена (CONFIRMED)
+  P2 | клиент C2 | A/U60 | 11:00–12:00 | отменена (CANCELLED)
+    Время отмены: 09:00
+История C2 (записей: 1)
+  P2 | клиент C2 | A/U60 | 11:00–12:00 | отменена (CANCELLED)
+    Время отмены: 09:00
+A/U60: 11:00
+Код завершения: 0
+
+Повтор в чистой копии prototype/ и scenarios/ тем же интерпретатором.
+$ <интерпретатор prototype/.venv> -m pytest -q prototype/tests
+..................................                                       [100%]
+34 passed in 0.10s
+Код завершения: 0
+
+Демонстрация в копии совпала с выполнением в корне, оба JSON неизменны.
+
+SHA-256 неизменившегося scenarios/base.json: de262d8cf5918df399794310c4a60f58d8efc30b673d6f91d2f6790685cfb146
+SHA-256 неизменившегося scenarios/cases.json: 47394856f890ac1a1667cf7ec69d5a45ee2870214a412747318d6199178bda5c
+
+Повтор модельной проверки блок-схем T2.7 (обход XML, отдельно от тестов действующей реализации):
+$ prototype/.venv/bin/python /tmp/bookthemall-check-flows.py
+40 independent cases, 91 expected steps; 4 serial orders checked for concurrent expectations.
+All S1–S19 covered; logical keys, references, ISO timestamps, collection states and arithmetic agree with the cases.
+S1/S2: 10:00, 11:00, 11:30 / 11:00; test model only, no application or PostgreSQL execution.
+availability calls= 27 decision outcomes= 6 / 6 not exercised: []
+create calls= 44 decision outcomes= 11 / 12 not exercised: [('valid', 'Нет')]
+cancel calls= 7 decision outcomes= 6 / 6 not exercised: []
+Supplemental syntactic refusal leaves state unchanged; all decision outcomes traversed.
+Код завершения: 0
+
+Сверка приложения А:
+prototype/booking.py: листинг и версия совпадают.
+prototype/main.py: листинг и версия совпадают.
+prototype/tests/test_booking.py: листинг и версия совпадают.
+prototype/tests/test_demo.py: листинг и версия совпадают.
+Глава 2 содержит пять подразделов и четыре подраздела алгоритмов. Ссылки на рисунки 1–6 соответствуют порядку; всего 12 мест под иллюстрации.
+
+Все 6 редактируемых диаграмм и их PNG сохранены в ранее проверенных версиях.
+$ magick identify docs/diagrams/idef0-context.png docs/diagrams/idef0-decomposition.png docs/diagrams/er-logical.png docs/diagrams/flow-availability.png docs/diagrams/flow-create.png docs/diagrams/flow-cancel.png
+docs/diagrams/idef0-context.png PNG 2512x1568 2512x1568+0+0 8-bit sRGB 353182B 0.000u 0:00.000
+docs/diagrams/idef0-decomposition.png PNG 4120x2450 4120x2450+0+0 8-bit sRGB 659705B 0.000u 0:00.000
+docs/diagrams/er-logical.png PNG 2942x1916 2942x1916+0+0 8-bit sRGB 492251B 0.000u 0:00.000
+docs/diagrams/flow-availability.png PNG 1905x2334 1905x2334+0+0 8-bit sRGB 497505B 0.000u 0:00.000
+docs/diagrams/flow-create.png PNG 2163x2934 2163x2934+0+0 8-bit sRGB 739819B 0.000u 0:00.000
+docs/diagrams/flow-cancel.png PNG 1682x2076 1682x2076+0+0 8-bit sRGB 345501B 0.000u 0:00.000
+Код завершения: 0
+
+План: T0.1–T0.3, T1.1–T1.12, T2.1–T2.11 отмечены выполненными.
+Материалы исследования, требования, источники, глава 2, приложение А, перевод и протоколы присутствуют в рабочем каталоге.
+Подготовлены исходник отчёта и шесть экспортов; проверка вставки в итоговый DOCX и представление руководителю предстоят.
