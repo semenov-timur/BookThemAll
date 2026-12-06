@@ -1,0 +1,29 @@
+package ru.bookthemall.backend.ports;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import ru.bookthemall.backend.domain.Appointment;
+import ru.bookthemall.backend.domain.TimeInterval;
+
+public interface AppointmentRepository {
+
+  Optional<Appointment> findByClientAndRequestKey(long clientId, String requestKey);
+
+  Optional<Appointment> findByIdAndClientId(long appointmentId, long clientId);
+
+  List<Appointment> findByClientId(long clientId);
+
+  List<Appointment> findConfirmedBySpecialistId(long specialistId);
+
+  /**
+   * Добавляет новую подтверждённую запись с выделением идентификатора.
+   * Конфликт занятого ключа или пересечения должен оставлять состояние прежним.
+   */
+  Appointment addConfirmed(
+      long clientId, long specialistId, long serviceId,
+      TimeInterval interval, Instant createdAt, String requestKey);
+
+  /** Сохраняет отмену, возвращая фактически сохранённое состояние. */
+  Appointment saveCancellation(Appointment cancellation);
+}
