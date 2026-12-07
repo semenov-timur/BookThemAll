@@ -1,0 +1,142 @@
+T3.9. Сопоставление предлагаемого рабочего цикла Scrum и организации проекта
+Дата 2026-12-19.
+Вопрос: каким образом предложенный Scrum-цикл применим к задачам
+BookThemAll и какие действия фактически подтверждены материалами проекта?
+
+Проверены оригиналы новых источников Scrum.org:
+SRC-21. M. Iqbal. Keep Scrum Events Short. 2026-08-18.
+https://www.scrum.org/resources/blog/keep-scrum-events-short
+Разделы The Sprint, Sprint Planning, The Daily Scrum, The Sprint Review,
+The Sprint Retrospective: максимальная длительность спринта, цель и
+план спринта, ежедневная координация, обзор инкремента, улучшение процесса.
+SRC-22. M. Iqbal. The Basic Things Are the Big Things in Scrum. 2026-11-02.
+https://www.scrum.org/resources/blog/basic-things-are-big-things-scrum
+Разделы Having a clear Product Goal, Making the Retrospective count,
+Really using Empiricism: связь цели продукта с Product Backlog,
+инспекция и адаптация, обратная связь при обзоре и улучшения процесса.
+Оригиналы обеих публикаций открыты. Даты соответствуют предварительной
+границе 2023-12-18. Номера 21 и 22 внесены в реестр и библиографию.
+Дополнительно использованы ранее проверенные SRC-18–SRC-20 для определения
+ответственности, уточнения Product Backlog и Definition of Done.
+
+Фактическая проверка исходного состояния проекта:
+$ git rev-parse --short HEAD
+5456886
+$ git branch --show-current
+main
+$ git rev-list --count HEAD
+23
+$ git log --merges --format='%h %s'
+(вывод пуст; в локальной истории merge-коммиты не обнаружены)
+План на начало задачи T3.9:
+Этап 0: 3 закрыто, 0 открыто
+Этап 1: 12 закрыто, 0 открыто
+Этап 2: 11 закрыто, 0 открыто
+Этап 3: 8 закрыто, 4 открыто
+Этап 4: 0 закрыто, 18 открыто
+34 закрытых пункта T0.1–T3.8.
+Фактические коммиты не приравниваются к спринтам или командным событиям.
+
+Проверены сообщения и состав следующих коммитов:
+6bab9e6 test(backend): сопоставлены общие сценарии Java и Python
+
+PLAN.md
+README.md
+backend/pom.xml
+backend/src/test/java/ru/bookthemall/backend/application/SharedScenarioTests.java
+docs/evidence/t3-5-shared-scenarios.txt
+docs/progress.md
+docs/testing/results.md
+report/report.md
+scenarios/README.md
+9de1e9d feat(api): реализованы REST-контроллеры и макет диалога
+
+PLAN.md
+README.md
+backend/src/main/java/ru/bookthemall/backend/persistence/InMemoryBookingRepository.java
+backend/src/main/java/ru/bookthemall/backend/ports/CatalogRepository.java
+backend/src/main/java/ru/bookthemall/backend/web/ApiConfiguration.java
+backend/src/main/java/ru/bookthemall/backend/web/ApiExceptionHandler.java
+backend/src/main/java/ru/bookthemall/backend/web/ApiResponses.java
+backend/src/main/java/ru/bookthemall/backend/web/BookingController.java
+backend/src/main/java/ru/bookthemall/backend/web/CreateAppointmentRequest.java
+backend/src/main/java/ru/bookthemall/backend/web/ServiceAuthenticationInterceptor.java
+backend/src/main/resources/application.properties
+backend/src/test/java/ru/bookthemall/backend/ApiWiringTests.java
+backend/src/test/java/ru/bookthemall/backend/BookThemAllBackendApplicationTests.java
+backend/src/test/java/ru/bookthemall/backend/application/HttpApiBoundaryTests.java
+backend/src/test/java/ru/bookthemall/backend/application/HttpApiScenarioTests.java
+backend/src/test/java/ru/bookthemall/backend/application/SharedScenarioTests.java
+docs/api/dialog_mock.py
+docs/api/openapi.yaml
+docs/diagrams/uml-classes.drawio
+docs/diagrams/uml-classes.png
+docs/evidence/t3-6-api.txt
+docs/progress.md
+docs/testing/results.md
+report/report.md
+f557864 report(chapter-3): сопоставлены результаты Python и Java
+
+PLAN.md
+README.md
+docs/evidence/t3-7-comparison.txt
+docs/progress.md
+docs/testing/results.md
+report/report.md
+5456886 report(chapter-3): описаны ответственность Scrum и критерий S7
+
+PLAN.md
+docs/evidence/t3-8-scrum-s7.txt
+docs/progress.md
+docs/sources.md
+docs/testing/results.md
+report/report.md
+
+Сопоставлены записи журнала T3.5–T3.8 с артефактами:
+- T3.5: параметризованные проверки общего JSON и доказательство
+  docs/evidence/t3-5-shared-scenarios.txt; 23 случая, 49 шагов.
+- T3.6: HTTP-контроллеры, тесты, docs/api/openapi.yaml, локальный
+  макет docs/api/dialog_mock.py и доказательство docs/evidence/t3-6-api.txt.
+  При первом запуске JAR на loopback был получен SocketException
+  (ограничение песочницы), разрешённый повтор завершился 7 успешными
+  сетевыми запросами; все 114 сохранённых HTTP-тел проверены по схемам.
+- T3.7: итоговое сравнение, протокол docs/evidence/t3-7-comparison.txt
+  подтверждает 49/49 одинаковых ответов и состояний Python и Java.
+- T3.8: предложена организация ответственности Scrum, повтор S7 в памяти
+  и протокол docs/evidence/t3-8-scrum-s7.txt (201/409, ожидаемое состояние).
+- Последовательность работы подтверждается планом, журналом, локальными
+  коммитами и поручениями автора, включая указания о переходе к
+  очередной задаче. Материалы подтверждают локальную индивидуальную
+  учебную работу с применением ИИ-агента. Сведений о проведённых
+  командных Scrum-событиях, коллегиальном ревью или PR в доступных
+  материалах нет. Факт представления материалов руководителю остаётся
+  неподтверждённым.
+
+Предлагаемая модель BookThemAll:
+6 элементов: ведение/уточнение Product Backlog, Sprint Planning,
+Daily Scrum, разработка и проверка изменений, Sprint Review, Sprint
+Retrospective. Двухнедельный спринт — проектное допущение, а не
+зафиксированный календарь выполненной практики. Пример цели — защита
+R4/R8 при конкурентном подтверждении на PostgreSQL; связь с T4.1–T4.4
+и сценарием S7/T4.11. В качестве примера улучшения на ретроспективе
+предложена предварительная проверка готовности тестовой среды и
+воспроизводимость в чистой копии (T4.17). Пример опирается на фактическое
+препятствие при локальном старте T3.6, командная ретроспектива при этом
+не заявляется состоявшейся.
+
+Подраздел § 3.4 дополнен таблицей и отдельным абзацем о фактическом
+порядке работ. В данной задаче изменялись только отчёт, реестр источников,
+план, журнал прогресса и настоящее доказательство. Код, контрольные
+сценарии и результаты ранее проведённых испытаний сохранены.
+
+Итоговая проверка материалов:
+- 22 последовательных номера в реестре и библиографии; для SRC-21/22
+  совпали номера, даты обращения и URL, ссылки используются в § 3.4.
+- Таблица рабочего цикла содержит 6 содержательных строк и 3 столбца;
+  подпись непосредственно перед таблицей, фактические работы вынесены
+  в самостоятельный текстовый блок § 3.4.
+- В исходном плане 34 закрытых задачи, после T3.9 — 35; открыта T3.10,
+  верхняя сводка, реестр допущений и строка истории обновлены.
+- git diff --check: замечаний нет. Изменений программных исходников,
+  контрактов, сценариев и протоколов испытаний нет. Новые программные
+  испытания в рамках организационной задачи не проводились.
