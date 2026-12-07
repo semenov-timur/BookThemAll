@@ -1,0 +1,123 @@
+T3.12. Предварительная профессиональная траектория и реперная точка 3
+Дата: 2026-12-20. Исходный HEAD 43c030e, main; 26 локальных коммитов.
+Среда macOS 26.3, arm64; Java Temurin 17.0.20.1, Spring Boot 4.2.0,
+Maven 3.10.3, Python 3.14.7, pytest 9.2.0, Ruff 0.17.8.
+
+Исходные требования T3.12:
+- Цель, применённый навык, пробел, самостоятельное учебное действие
+  и проверяемый результат; подтверждение личной цели перед финалом.
+- Сверка реперной точки: UML и реальные классы, общие случаи
+  Python/Java, контракт, шесть подразделов и три образовательных пути.
+
+До прогона: ожидаются 78 успешных тестов Java, два пропуска R9,
+34 успешных Python-теста, отсутствие замечаний Ruff. 23 обязательных
+общих случая / 49 шагов: 38 неизменных и 11 полных снимков,
+три повторные команды. UML и контракт соответствуют коду T3.6/T3.7.
+
+Проверка Git:
+$ git diff --exit-code 9de1e9d HEAD -- backend prototype scenarios docs/api docs/diagrams
+(нет различий)
+$ git diff --exit-code -- backend prototype scenarios docs/api docs/diagrams
+(нет различий)
+SHA-256 текущих контрольных и проектных файлов:
+de262d8cf5918df399794310c4a60f58d8efc30b673d6f91d2f6790685cfb146  scenarios/base.json
+47394856f890ac1a1667cf7ec69d5a45ee2870214a412747318d6199178bda5c  scenarios/cases.json
+a7d2870bcac89b9d8d28023bbf9d8ca26be83b282f073bde54689b8db9b27d12  docs/diagrams/uml-classes.drawio
+1eaee8e0ab10ec548dd0e99b8459f5313bb56f22eee2bb1ead4fba50236625af  docs/diagrams/uml-classes.png
+4ba23a947106a1af4789593c4037443ad2dd9f4358e210ba755d89c2aa3db93c  docs/api/openapi.yaml
+
+Java из backend/, JAVA_HOME=$(/usr/libexec/java_home -v 17),
+PATH с JDK 17, MAVEN_USER_HOME="$PWD/.local/maven":
+$ ./mvnw -o -B -ntp -Dmaven.repo.local="$MAVEN_USER_HOME/repository" clean verify
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 22.07 s -- in ru.bookthemall.backend.BookThemAllBackendApplicationTests
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.122 s -- in ru.bookthemall.backend.ApiWiringTests
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.104 s -- in ru.bookthemall.backend.WebInfrastructureTests
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.006 s -- in ru.bookthemall.backend.persistence.InMemoryBookingRepositoryTests
+[INFO] Tests run: 21, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.250 s -- in ru.bookthemall.backend.application.HttpApiScenarioTests
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.011 s -- in ru.bookthemall.backend.application.BookingApplicationServiceTests
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.052 s -- in ru.bookthemall.backend.application.HttpApiBoundaryTests
+[WARNING] Tests run: 25, Failures: 0, Errors: 0, Skipped: 2, Time elapsed: 0.028 s -- in ru.bookthemall.backend.application.SharedScenarioTests
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.012 s -- in ru.bookthemall.backend.domain.DomainModelTests
+[INFO] Tests run: 80, Failures: 0, Errors: 0, Skipped: 2
+[INFO] BUILD SUCCESS
+[INFO] Total time:  24.613 s
+
+Python из корня:
+$ prototype/.venv/bin/python -m pytest -q prototype/tests
+..................................  [100%]
+34 passed in 0.10s
+$ prototype/.venv/bin/python -m ruff check prototype
+All checks passed!
+$ prototype/.venv/bin/python -m ruff check --select E,F,I --line-length 79 prototype
+All checks passed!
+$ prototype/.venv/bin/python -m ruff check docs/api/dialog_mock.py
+All checks passed!
+
+Повторное прямое сопоставление:
+Из 25 общих случаев выбраны 23 без опции R9. Для Python выполнены
+execute_step и normalize_result существующего тестового модуля,
+с отдельной копией base.json и setup на случай и независимым
+восстановлением ожидаемого снимка на каждом шаге. Для Java извлечены
+49 строк SCENARIO из новой чистой сборки; сравнены результаты,
+полные состояния и числовые ID с сохранённой трассировкой T3.7.
+Фактическая Python-трассировка также совпала с архивной T3.7.
+23/23 cases, 49/49 results and full states matched expected and each other.
+38 unchanged, 11 snapshot, 3 replays.
+Outcomes: OK 18, CREATED 8, REPLAYED 3, INVALID_INPUT 15,
+SLOT_TAKEN 2, NOT_FOUND 2, IDEMPOTENCY_CONFLICT 1.
+Три повтора сохраняют уже полученный ID, состояние неизменно.
+Исходные JSON не менялись. Полные ранее сохранённые трассировки:
+docs/evidence/t3-7-comparison.txt (вновь подтверждены).
+
+Сверка HTTP и UML:
+$ /tmp/bookthemall-openapi-venv/bin/python -m openapi_spec_validator docs/api/openapi.yaml
+docs/api/openapi.yaml: OK
+Валидатор 0.9.0 и временный скрипт проверки T3.6
+/tmp/bookthemall-t36-schema.py использованы с файлом свежего Maven verify.
+Actual HTTP bodies validated: 107; statuses:
+{200: 28, 201: 8, 400: 55, 401: 9, 404: 2, 409: 4, 503: 1}
+Named OpenAPI examples matched exactly: 13.
+Предыдущая проверка T3.6 включала те же 107 тестовых тел и 7
+сетевых ответов отдельно запущенного JAR; отдельный сетевой запуск
+в этой задаче не повторялся.
+S7: ответы 201 и 409 SLOT_TAKEN.
+S16.3: ответы 200 и 201 с ID 2 (порядок двух ответов изменился,
+допустимая альтернатива); проверены фактические состояния в JUnit.
+$ python3 /tmp/bookthemall-t36-verify-uml.py
+UML: 27/27 types; 54 operations, 62 fields, 4 enum values;
+5 realizations, 4 generalizations.
+All depicted declarations and relationships checked against javap.
+PNG UML: 6128 x 4716, RGB, неизменен с T3.6. Рисунок 7
+зарегистрирован в журнале с местом ручной вставки отчёта.
+
+Проверка готовности главы 3:
+1. § 3.1: UML, исходный draw.io и PNG, подтверждение типов/связей
+   по javap и доступные реальные исходники Java.
+2. § 3.2: семь HTTP-операций, OpenAPI, DTO, отказы, описание
+   пути успеха и конфликта; проверено на текущем коде.
+3. § 3.3: сравнительная таблица 25 случаев, 23 обязательных
+   и два опциональных, сопоставление обеих реализаций; повторено.
+4. § 3.4: предлагаемая модель ответственности Scrum и рабочего
+   цикла; фактическая организация отражена по материалам проекта.
+5. § 3.5: четыре вакансии и 12 групп требований, три образовательных
+   категории (курс РГРТУ, магистратура СурГУ, аспирантура НИЯУ МИФИ).
+6. § 3.6: предварительная цель Junior Java backend, пять связок
+   навыка/пробела/действия/критерия; выбран ближайший результат S7
+   на PostgreSQL и самостоятельное объяснение транзакционных гарантий.
+   Автору задан вопрос о личной цели. На момент подготовки ответа
+   не зафиксировано; личный выбор необходимо согласовать до финальной
+   редакции. Предварительная цель явно обозначена в отчёте.
+
+Границы: третья реперная точка готова к проверке автором, сдача
+руководителю не подтверждена. UML ожидает вставки в DOCX.
+S7 PostgreSQL, сохранность после перезапуска, реальный бот и Telegram
+предстоит проверить на этапе 4. Никакие новые функции в этой задаче
+не добавлены; результаты испытаний законспектированы отдельно.
+
+Итоговая проверка материалов:
+- 6 подразделов главы 3, таблица профессионального развития 5×4,
+  критерии S7/S14/S16.3, образовательные и рыночные ссылки сохранены.
+- 30 последовательных записей реестра и библиографии сохранены.
+- Закрыты 12/12 задач этапа 3 (38 задач проекта), T4.1 открыта.
+- Журнал прогресса, протокол повторных испытаний и отчёт согласованы.
+- git diff --check без замечаний.
