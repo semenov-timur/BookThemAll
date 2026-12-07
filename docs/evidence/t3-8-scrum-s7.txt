@@ -1,0 +1,95 @@
+T3.8. Модель ответственности Scrum и прослеживаемость защиты от двойной записи
+Дата 2026-12-19.
+Проверяемый вопрос: какие зоны ответственности и компетенции Scrum Team
+позволяют связать ценность надёжного подтверждения с результатом R4/R8?
+Модель команды предложена для BookThemAll, подтверждённые материалы проекта
+и результаты тестов отделены от проектируемой командной деятельности.
+
+Источники (подтверждены даты публикаций и содержание оригиналов):
+SRC-18. K. Kaczor, Accountability, Responsibility and Authority in Scrum,
+2025-04-07, https://www.scrum.org/node/91771.
+Открыта оригинальная публикация Scrum.org по адресу node/91771, совпадающему
+с материалом в списке статей автора. Разделы Accountability in Scrum,
+Responsibility in Scrum, Roles vs Accountabilities in Scrum подтверждают
+области ответственности Product Owner, Scrum Master и Developers и общую
+ответственность команды за инкремент. Канонический адрес статьи при прямом
+открытии потребовал JavaScript, адрес оригинального материала node доступен.
+SRC-19. J. Coleman, Developers Accountability in Scrum, 2024-10-17,
+https://www.scrum.org/resources/blog/developers-accountability-scrum.
+Оригинал открыт из списка публикаций автора. Раздел TLDR и описание
+Developers подтверждают кросс-функциональность, самоорганизацию и
+участие компетенций анализа, разработки и проверки качества.
+SRC-20. M. Hoseini, How To Create The First Version Of Your Definition of Done,
+2026-10-26,
+https://www.scrum.org/resources/blog/how-create-first-version-your-definition-done.
+Открыт оригинал. Разделы What is an Increment? и How to build the Definition
+of Done? различают характеристики инкремента и критерии отдельной возможности.
+Все три даты позднее предварительной границы 2023-12-18.
+Номера 18–20 синхронизированы с реестром источников и библиографией отчёта.
+
+Проверяемый критерий приёмки по R3/R4/R5/R8, S7:
+15.01.2030, 09:00 Europe/Moscow, А работает 10:00–12:00,
+P1 C1/A/U30 10:30–11:00 CONFIRMED.
+C2 и C3 одновременно отправляют отдельные команды U30/A 11:00,
+ключи S7-C2 и S7-C3 соответственно.
+Ожидаются HTTP 201 CREATED (P2, CONFIRMED, 11:00–11:30) и
+HTTP 409 SLOT_TAKEN. Владелец P2 — победитель; оба результата
+проверяются независимо от порядка завершения. После действий — ровно
+исходная P1 и одна новая P2 без других строк и пересечений.
+Тест требует сравнения полного снимка, а не только HTTP-ответов.
+Для PostgreSQL запланированы отдельные соединения, барьер,
+новое чтение состояния после фиксации обеих попыток (T4.11).
+S14 и S16 дополняют проверку. Демонстрация на этапах интеграции:
+исходная P1, доступность 11:00 до подтверждения, два запроса, ответы,
+повторное чтение P1/P2 и владельца P2, обновление списка для клиента,
+получившего SLOT_TAKEN. Для проверки PostgreSQL требуется реализация
+T4.1–T4.4; представление результата руководителю пока не подтверждено.
+
+Повторная техническая демонстрация в хранилище в памяти.
+Среда macOS 26.3 (arm64), Temurin 17.0.20.1, Spring Boot 4.2.0,
+Maven 3.10.3, JUnit Jupiter 6.1.3.
+Проверяемый код: HEAD f557864.
+Из backend/ с JAVA_HOME на JDK 17, MAVEN_USER_HOME="$PWD/.local/maven":
+$ ./mvnw -o -B -ntp -Dmaven.repo.local="$MAVEN_USER_HOME/repository" '-Dtest=HttpApiScenarioTests#parallelHttpCommandsInMemory' test
+API {"case":"S7","step":1,"method":"POST","path":"/api/v1/appointments","status":201,"body":{"id":2,"specialistId":1,"specialistName":"Специалист А","serviceId":1,"serviceName":"Консультация","startAt":"2030-01-15T11:00:00+03:00","endAt":"2030-01-15T11:30:00+03:00","status":"CONFIRMED","createdAt":"2030-01-15T09:00:00+03:00","cancelledAt":null}}
+API {"case":"S7","step":2,"method":"POST","path":"/api/v1/appointments","status":409,"body":{"code":"SLOT_TAKEN","message":"Выбранное время уже занято."}}
+API {"case":"S16.3","step":1,"method":"POST","path":"/api/v1/appointments","status":201,"body":{"id":2,"specialistId":1,"specialistName":"Специалист А","serviceId":1,"serviceName":"Консультация","startAt":"2030-01-15T11:00:00+03:00","endAt":"2030-01-15T11:30:00+03:00","status":"CONFIRMED","createdAt":"2030-01-15T09:00:00+03:00","cancelledAt":null}}
+API {"case":"S16.3","step":2,"method":"POST","path":"/api/v1/appointments","status":200,"body":{"id":2,"specialistId":1,"specialistName":"Специалист А","serviceId":1,"serviceName":"Консультация","startAt":"2030-01-15T11:00:00+03:00","endAt":"2030-01-15T11:30:00+03:00","status":"CONFIRMED","createdAt":"2030-01-15T09:00:00+03:00","cancelledAt":null}}
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.393 s -- in ru.bookthemall.backend.application.HttpApiScenarioTests
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+
+Дополнительная проверка фактических HTTP-ответов и альтернатив cases.json:
+S7 HTTP: [201, 409]; победитель C2, P2 11:00–11:30, две строки P1/P2.
+S16.3 HTTP: [201, 200]; новая запись C2, ID 2 сохранён при повторе, две строки P1/P2.
+В JUnit по полученным HTTP-статусам выбрана допустимая взаимосвязанная
+альтернатива из one_of. Проверены полные ответы, snapshot() и действующие
+записи по специалистам, включая сохранение P1 и фактического владельца P2.
+В предыдущем доказательстве T3.6 S7 дал 409 у первого запроса C2 и 201 у C3,
+что соответствует другой допустимой альтернативе. В повторном прогоне
+получена обратная комбинация. Испытание в памяти не заменяет испытание
+транзакционной целостности на PostgreSQL (T4.11).
+
+Артефакты для проверки в предлагаемом распределении ответственности:
+Product Owner: правило R4/R8 и сценарий S7 с критерием приёмки.
+Scrum Master: журнал зависимости/условия продолжения DB-испытания.
+Developers (анализ): матрица требований и one_of в общем JSON.
+Developers (сервер): BookingApplicationService, AppointmentRepository,
+InMemoryBookingRepository, REST 201/409 и последующие миграции/транзакции.
+Developers (бот): docs/api/dialog_mock.py, ответ S16.1 409 и
+перечень новых начал 10:00 и 11:30; фактический бот — этап 4.
+Developers (проверка): HttpApiScenarioTests и протокол T3.6/S7,
+запланированное испытание T4.11 на PostgreSQL.
+
+Версии файлов (Git blob SHA):
+8582733c4a469fc25642ee6d037b5b987c623053  scenarios/base.json
+e4efb1f1996c8172693542da9b37cd1b9b0cd48c  scenarios/cases.json
+334f787bf6be1d13ac1a382d004c4ea337186acd  backend/src/test/java/ru/bookthemall/backend/application/HttpApiScenarioTests.java
+3b5fa5fa678e274b657e9c398cac2da2df970e35  backend/src/main/java/ru/bookthemall/backend/persistence/InMemoryBookingRepository.java
+3264bb1e13ff1e1655a0c4cc17766b175b708363  docs/api/dialog_mock.py
+c7137f8bf91c90c64d0b3166e61b07363d17d159  docs/evidence/t3-6-api.txt
+
+Сверка оформления:
+Sources 18–20: dates, original links, and bibliography match; 20 sources total.
+Report table: 6 rows, 4 columns, 3 accountabilities and 4 Developers specializations.
+Traceability: S7, R4/R8, acceptance criterion, observed 201/409 and planned PostgreSQL demonstration included.
