@@ -1,0 +1,106 @@
+T4.2, 2026-12-20, HEAD 9b7e130. PostgreSQL 17.11, Flyway 12.11.0, JDBC 42.7.14, JDK 17.0.20.1, Spring Boot 4.2.0, Docker 29.9.2.
+Ожидание: две миграции на пустой bookthemall_test, повтор 0; шесть таблиц, пять FK, 26 полей. S14: 23P01 при пересечении. Соседний интервал и другой специалист допустимы. Уникальность ключа/Telegram, составной FK, статус; отмена освобождает время.
+Технические источники открыты по ветке PostgreSQL 17, текущая редакция документации 17.12 от 2026-11-12 (https://www.postgresql.org/docs/17/index.html и https://www.postgresql.org/docs/17/release-17-12.html); фактическая реализация проверена в 17.11.
+https://www.postgresql.org/docs/17/rangetypes.html — tstzrange, границы, § 8.17.10 btree_gist и исключение пересечения.
+https://www.postgresql.org/docs/17/sql-createtable.html — FK, CHECK, EXCLUDE и частичный предикат.
+https://www.postgresql.org/docs/17/errcodes-appendix.html — 23P01, 23505, 23503, 23514.
+https://docs.spring.io/spring-boot/4.0/how-to/data-initialization.html — технический ориентир Flyway, подтверждено текущей сборкой Boot 4.2.0.
+Команды в backend/ с JDK 17, MAVEN_USER_HOME на .local/maven, BOOKTHEMALL_TEST_DB_URL=jdbc:postgresql://127.0.0.1:55433/bookthemall_test, локальные тестовые учётные данные из примера.
+./mvnw -B -ntp -Dmaven.repo.local="$MAVEN_USER_HOME/repository" -Dtest=PostgresMigrationTests test
+18:41:50.707 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Current version of schema "public": << Empty Schema >>
+18:41:50.757 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Successfully applied 2 migrations to schema "public", now at version v2 (execution time 00:00.027s)
+MIGRATIONS first=2 repeat=0
+CONSTRAINTS overlap=23P01 adjacent=OK other=OK duplicate=23505 pair=23503 status=23514 release=OK
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.527 s -- in ru.bookthemall.backend.persistence.PostgresMigrationTests
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+Повторная clean verify -o на той же базе:
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.996 s -- in ru.bookthemall.backend.BookThemAllBackendApplicationTests
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.137 s -- in ru.bookthemall.backend.ApiWiringTests
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.106 s -- in ru.bookthemall.backend.WebInfrastructureTests
+MIGRATIONS first=0 repeat=0
+CONSTRAINTS overlap=23P01 adjacent=OK other=OK duplicate=23505 pair=23503 status=23514 release=OK
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.288 s -- in ru.bookthemall.backend.persistence.PostgresMigrationTests
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.006 s -- in ru.bookthemall.backend.persistence.InMemoryBookingRepositoryTests
+[INFO] Tests run: 21, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.244 s -- in ru.bookthemall.backend.application.HttpApiScenarioTests
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.011 s -- in ru.bookthemall.backend.application.BookingApplicationServiceTests
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.051 s -- in ru.bookthemall.backend.application.HttpApiBoundaryTests
+[WARNING] Tests run: 25, Failures: 0, Errors: 0, Skipped: 2, Time elapsed: 0.029 s -- in ru.bookthemall.backend.application.SharedScenarioTests
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.013 s -- in ru.bookthemall.backend.domain.DomainModelTests
+[INFO] Tests run: 81, Failures: 0, Errors: 0, Skipped: 2
+[INFO] BUILD SUCCESS
+БД после отката специально вставленных данных: история V1,V2 success=true, users/appointments/work_intervals по 0 строк, btree_gist=1.7.
+Фактический каталог (таблица|поле|тип|nullable|длина|identity):
+appointments|id|bigint|NO||YES
+appointments|client_id|bigint|NO||NO
+appointments|specialist_id|bigint|NO||NO
+appointments|service_id|bigint|NO||NO
+appointments|starts_at|timestamp with time zone|NO||NO
+appointments|ends_at|timestamp with time zone|NO||NO
+appointments|status|text|NO||NO
+appointments|created_at|timestamp with time zone|NO||NO
+appointments|cancelled_at|timestamp with time zone|YES||NO
+appointments|request_key|character varying|NO|128|NO
+services|id|bigint|NO||YES
+services|name|text|NO||NO
+services|duration_minutes|integer|NO||NO
+services|active|boolean|NO||NO
+specialist_services|specialist_id|bigint|NO||NO
+specialist_services|service_id|bigint|NO||NO
+specialist_services|active|boolean|NO||NO
+specialists|id|bigint|NO||YES
+specialists|display_name|text|NO||NO
+specialists|active|boolean|NO||NO
+users|id|bigint|NO||YES
+users|telegram_id|bigint|NO||NO
+work_intervals|id|bigint|NO||YES
+work_intervals|specialist_id|bigint|NO||NO
+work_intervals|starts_at|timestamp with time zone|NO||NO
+work_intervals|ends_at|timestamp with time zone|NO||NO
+
+Фактические ограничения (таблица|имя|тип|определение):
+appointments|appointments_cancelled_consistent|c|CHECK ((((status = 'CONFIRMED'::text) AND (cancelled_at IS NULL)) OR ((status = 'CANCELLED'::text) AND (cancelled_at IS NOT NULL) AND (created_at <= cancelled_at) AND (cancelled_at < starts_at))))
+appointments|appointments_client_id_fkey|f|FOREIGN KEY (client_id) REFERENCES users(id)
+appointments|appointments_id_check|c|CHECK ((id > 0))
+appointments|appointments_no_overlap|x|EXCLUDE USING gist (specialist_id WITH =, tstzrange(starts_at, ends_at, '[)'::text) WITH &&) WHERE ((status = 'CONFIRMED'::text))
+appointments|appointments_pair_fk|f|FOREIGN KEY (specialist_id, service_id) REFERENCES specialist_services(specialist_id, service_id)
+appointments|appointments_pkey|p|PRIMARY KEY (id)
+appointments|appointments_positive|c|CHECK (((starts_at < ends_at) AND (created_at < starts_at)))
+appointments|appointments_request_key_check|c|CHECK ((((request_key)::text COLLATE "C") ~ '^[!-~]{1,128}$'::text))
+appointments|appointments_request_unique|u|UNIQUE (client_id, request_key)
+appointments|appointments_status_check|c|CHECK ((status = ANY (ARRAY['CONFIRMED'::text, 'CANCELLED'::text])))
+services|services_duration_minutes_check|c|CHECK ((duration_minutes > 0))
+services|services_id_check|c|CHECK ((id > 0))
+services|services_name_check|c|CHECK ((btrim(name) <> ''::text))
+services|services_pkey|p|PRIMARY KEY (id)
+specialists|specialists_display_name_check|c|CHECK ((btrim(display_name) <> ''::text))
+specialists|specialists_id_check|c|CHECK ((id > 0))
+specialists|specialists_pkey|p|PRIMARY KEY (id)
+specialist_services|specialist_services_pkey|p|PRIMARY KEY (specialist_id, service_id)
+specialist_services|specialist_services_service_id_fkey|f|FOREIGN KEY (service_id) REFERENCES services(id)
+specialist_services|specialist_services_specialist_id_fkey|f|FOREIGN KEY (specialist_id) REFERENCES specialists(id)
+users|users_id_check|c|CHECK ((id > 0))
+users|users_pkey|p|PRIMARY KEY (id)
+users|users_telegram_id_check|c|CHECK ((telegram_id > 0))
+users|users_telegram_unique|u|UNIQUE (telegram_id)
+work_intervals|work_intervals_id_check|c|CHECK ((id > 0))
+work_intervals|work_intervals_pkey|p|PRIMARY KEY (id)
+work_intervals|work_intervals_positive|c|CHECK ((starts_at < ends_at))
+work_intervals|work_intervals_specialist_id_fkey|f|FOREIGN KEY (specialist_id) REFERENCES specialists(id)
+
+Фактические индексы:
+appointments|appointments_client_start_idx|CREATE INDEX appointments_client_start_idx ON public.appointments USING btree (client_id, starts_at, id)
+appointments|appointments_no_overlap|CREATE INDEX appointments_no_overlap ON public.appointments USING gist (specialist_id, tstzrange(starts_at, ends_at, '[)'::text)) WHERE (status = 'CONFIRMED'::text)
+appointments|appointments_pkey|CREATE UNIQUE INDEX appointments_pkey ON public.appointments USING btree (id)
+appointments|appointments_request_unique|CREATE UNIQUE INDEX appointments_request_unique ON public.appointments USING btree (client_id, request_key)
+appointments|appointments_specialist_start_idx|CREATE INDEX appointments_specialist_start_idx ON public.appointments USING btree (specialist_id, starts_at) WHERE (status = 'CONFIRMED'::text)
+services|services_pkey|CREATE UNIQUE INDEX services_pkey ON public.services USING btree (id)
+specialist_services|specialist_services_pkey|CREATE UNIQUE INDEX specialist_services_pkey ON public.specialist_services USING btree (specialist_id, service_id)
+specialist_services|specialist_services_service_idx|CREATE INDEX specialist_services_service_idx ON public.specialist_services USING btree (service_id, specialist_id)
+specialists|specialists_pkey|CREATE UNIQUE INDEX specialists_pkey ON public.specialists USING btree (id)
+users|users_pkey|CREATE UNIQUE INDEX users_pkey ON public.users USING btree (id)
+users|users_telegram_unique|CREATE UNIQUE INDEX users_telegram_unique ON public.users USING btree (telegram_id)
+work_intervals|work_intervals_pkey|CREATE UNIQUE INDEX work_intervals_pkey ON public.work_intervals USING btree (id)
+work_intervals|work_intervals_specialist_start_idx|CREATE INDEX work_intervals_specialist_start_idx ON public.work_intervals USING btree (specialist_id, starts_at)
+
+XML и PNG er-physical сформированы по результатам информационной схемы и pg_constraint, 6 таблиц / 26 полей / 5 FK, проверен экспорт и читаемость, связи не перекрывают таблицы. Flyway history — служебная таблица, в предметной модели не отражена. Испытание S7 через конкурентный API ещё предстоит.

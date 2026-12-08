@@ -122,7 +122,13 @@ POSTGRES_DB=bookthemall_test POSTGRES_PORT=55433 docker compose --env-file .env.
 | Демонстрация | bookthemall-demo | bookthemall_demo | 55434 | bookthemall-demo_pgdata |
 | Испытания | bookthemall-test | bookthemall_test | 55433 | bookthemall-test_pgdata |
 
-На этапе T4.1 подтверждены состояние healthy, версия сервера, три раздельные базы и тома. Контрольная строка в отдельной тестовой таблице сохранилась при остановке и повторном старте, после проверки тестовая таблица удалена. [Доказательство T4.1](docs/evidence/t4-1-postgres.txt). Физическая схема развёртывается миграциями на следующем шаге.
+На этапе T4.1 подтверждены состояние healthy, версия сервера, три раздельные базы и тома. Контрольная строка в отдельной тестовой таблице сохранилась при остановке и повторном старте, после проверки тестовая таблица удалена. [Доказательство T4.1](docs/evidence/t4-1-postgres.txt). Миграции [V1 и V2](backend/src/main/resources/db/migration) применяются Flyway; их повторный запуск сохраняет схему. На учебной тестовой базе выполнена чистая и повторная миграция, проверены пересечение и соседство интервалов. Проверка выполняется из `backend/` с JDK 17 и локальным Maven-кэшем, задав `BOOKTHEMALL_TEST_DB_URL=jdbc:postgresql://127.0.0.1:55433/bookthemall_test`, `POSTGRES_USER` и `POSTGRES_PASSWORD` из примера локального окружения.
+
+```sh
+./mvnw -o -B -ntp -Dmaven.repo.local="$MAVEN_USER_HOME/repository" -Dtest=PostgresMigrationTests test
+```
+
+При отсутствии тестового URL тест БД пропускается. [Физическая схема](docs/diagrams/er-physical.png) получена из фактических метаданных.
 
 ## Сборка серверного модуля
 
