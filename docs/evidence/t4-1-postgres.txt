@@ -1,0 +1,29 @@
+T4.1, 2026-12-20. Версия до изменений 02d2edc, macOS arm64.
+Ожидание: три раздельных проекта Compose, доступ только через loopback,
+пустые базы, healthy, сохранение контрольной строки после stop/up.
+Docker 29.9.2, Compose v5.6.1. Доступ к сокету разрешён отдельно.
+В локальном Docker выбран postgres:17, PG_VERSION=17.11-1.pgdg13+2,
+digest sha256:31ba9c94a03ada9988f2bb493a22a75eef3a185884533e5cdbcd498ea835b08f.
+Релиз 17.11 от 2026-08-13: https://www.postgresql.org/docs/17/release-17-11.html
+Открыты технические ориентиры документации 17:
+https://www.postgresql.org/docs/17/rangetypes.html
+https://www.postgresql.org/docs/17/sql-createtable.html
+https://www.postgresql.org/docs/17/errcodes-appendix.html
+В compose.yaml закреплены тег и digest, именованный том и healthcheck pg_isready.
+Испытано:
+$ docker compose --env-file .env.example -p bookthemall up -d --wait --pull never db
+$ POSTGRES_DB=bookthemall_demo POSTGRES_PORT=55434 docker compose --env-file .env.example -p bookthemall-demo up -d --wait --pull never db
+$ POSTGRES_DB=bookthemall_test POSTGRES_PORT=55433 docker compose --env-file .env.example -p bookthemall-test up -d --wait --pull never db
+Все три healthy. В тестовой базе запрос current_database(), server_version,
+число таблиц public и default_version btree_gist:
+bookthemall_test|17.11 (Debian 17.11-1.pgdg13+2)|0|1.7
+Пересечение tstzrange [10:00,11:00) и [10:30,11:30) = t.
+Создана только тестовая t41_probe(id), сохранена строка 1.
+После stop db и up -d --wait --pull never db: count(*) = 1.
+Таблица t41_probe удалена, таблиц public снова 0.
+bookthemall_demo|0
+bookthemall|0
+/bookthemall-db-1 healthy bookthemall_pgdata 127.0.0.1:55432
+/bookthemall-demo-db-1 healthy bookthemall-demo_pgdata 127.0.0.1:55434
+/bookthemall-test-db-1 healthy bookthemall-test_pgdata 127.0.0.1:55433
+Изолированные базы пусты, чужие проекты не затронуты.

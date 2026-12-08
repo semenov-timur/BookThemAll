@@ -104,6 +104,26 @@ prototype/.venv/bin/python -m pytest -v prototype/tests
 
 Результат последнего прогона — `34 passed` в корне и чистой копии исходников и контрольных данных. [Протокол](docs/testing/results.md) и [вывод команд](docs/evidence/t2-10-python.txt) сохранены.
 
+## Локальная PostgreSQL
+
+В `compose.yaml` зафиксирован PostgreSQL 17.11 по digest образа. Сервис `db` публикуется на loopback, имеет проверку готовности и именованный том `pgdata`. Для локального запуска используйте параметры из `.env.example` как учебный пример или собственный `.env` с паролем. Три независимых проекта Compose позволяют разделить рабочие, демонстрационные и тестовые данные.
+
+Проверенные команды для локального образа из корня проекта:
+
+```sh
+docker compose --env-file .env.example -p bookthemall up -d --wait --pull never db
+POSTGRES_DB=bookthemall_demo POSTGRES_PORT=55434 docker compose --env-file .env.example -p bookthemall-demo up -d --wait --pull never db
+POSTGRES_DB=bookthemall_test POSTGRES_PORT=55433 docker compose --env-file .env.example -p bookthemall-test up -d --wait --pull never db
+```
+
+| Назначение | Проект | База | Порт | Том |
+|---|---|---|---|---|
+| Рабочее | bookthemall | bookthemall | 55432 | bookthemall_pgdata |
+| Демонстрация | bookthemall-demo | bookthemall_demo | 55434 | bookthemall-demo_pgdata |
+| Испытания | bookthemall-test | bookthemall_test | 55433 | bookthemall-test_pgdata |
+
+На этапе T4.1 подтверждены состояние healthy, версия сервера, три раздельные базы и тома. Контрольная строка в отдельной тестовой таблице сохранилась при остановке и повторном старте, после проверки тестовая таблица удалена. [Доказательство T4.1](docs/evidence/t4-1-postgres.txt). Физическая схема развёртывается миграциями на следующем шаге.
+
 ## Сборка серверного модуля
 
 Серверный проект использует Temurin 17.0.20.1, Spring Boot 4.2.0 и Maven 3.10.3. Maven Wrapper 3.3.4 входит в репозиторий, версия и SHA-256 архивного дистрибутива закреплены в [maven-wrapper.properties](backend/.mvn/wrapper/maven-wrapper.properties). В `pom.xml` указаны Spring MVC, Bean Validation и тестовые стартеры. Подготовлены доменная модель, прикладные интерфейсы, порты и хранилище в памяти. BookingApplicationService реализует оба прикладных интерфейса, принимает три порта хранения, Clock и часовой пояс организации. Контракт семи операций описан в [OpenAPI 3.1.2](docs/api/openapi.yaml) и проверен по общим сценариям. Семь HTTP-операций реализованы и проверены с хранилищем в памяти.
