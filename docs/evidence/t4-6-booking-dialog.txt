@@ -1,0 +1,60 @@
+T4.6 — основной путь записи Telegram-бота
+Дата 2026-12-20, базовый коммит bf5d4b0, рабочая версия T4.6.
+Среда: Python 3.14.7, aiogram 3.34.0, aiohttp 3.14.5, pytest 9.2.0,
+Ruff 0.17.8. Реальный Java API, PostgreSQL 17.11, bookthemall_test.
+
+Исходный пример: P1 на 15.01.2030 10:30–11:00 MSK, рабочий отрезок
+10:00–12:00. U60 доступна в 11:00. До подтверждения запись P2
+отсутствует; успешное подтверждение C2 создаёт P2 11:00–12:00.
+Второй клиент C3 с тем же временем получает SLOT_TAKEN; новая запись
+не возникает, API возвращает пустой список интервалов.
+Часы интерфейса: 2030-01-14 21:30 UTC = 2030-01-15 00:30 MSK.
+Ожидаемые семь дат 15–21 января включительно.
+
+В корне репозитория:
+bot/.venv/bin/python -m pytest -q bot/tests
+17 passed
+bot/.venv/bin/ruff check bot
+All checks passed!
+bot/.venv/bin/ruff check --select E,F,I --line-length 79 bot
+All checks passed!
+prototype/.venv/bin/python -m pytest -q prototype/tests
+34 passed
+
+Новые испытания (bot/tests/test_booking.py):
+test_booking_path_and_calendar — полный путь, семь дат, данные
+подтверждения, POST один раз, просмотр владельцем, 8 callback-ответов,
+размер каждого callback_data.
+test_empty_day_back_and_specialist_change — пустой день, другая дата,
+возврат, старое подтверждение отклонено, другая пара; create/cancel нет.
+test_busy_time_refreshes_same_date_and_specialist — имитация штатного
+HTTP 409 и обновление интервалов при тех же параметрах.
+test_unknown_confirmation_can_replay_same_key — имитация неопределённого
+ответа, переход к списку, повтор с сохранённым ключом.
+
+Отдельное испытание с реальным API:
+в bookthemall_test добавлены синтетические 3 клиента, специалист А,
+услуги 30/60 мин, один рабочий интервал и P1. Запущен собранный JAR с
+профилем postgres, выделенным тестовым URL и временным секретом.
+Два синтетических диалога использованы в пределах одного Dispatcher,
+для каждого Update установлен собственный отправитель и личный чат.
+Оба получают 7 дат, выбирают один интервал, получают предварительные
+данные. До первого подтверждения независимый SELECT count(*) FROM
+appointments = 1. C2 подтверждает, повтор старой кнопки отклонён,
+C2 видит P2. C3 подтверждает ранее выбранное время, получает конфликт,
+меняет дату, возвращается в меню и открывает свой пустой список.
+Конечный SQL SELECT client_id,status FROM appointments ORDER BY client_id
+возвращает P1 и P2, обе CONFIRMED, владелец P2 — C2.
+Фактический вывод (синтетические данные, без токенов):
+Two synthetic private dialogs: 7 dates, S2 time 11:00, confirmation details; before confirm rows=1
+S3 through handler: successfully confirmed; own appointment displayed; old button rejected
+Stale availability S16.1: SLOT_TAKEN, updated list empty; another date and menu; other client list empty
+All 18 callback queries answered; no external Telegram calls
+PostgreSQL P1 CONFIRMED, P2 CONFIRMED, rows=2; C2 owner, no C3 booking
+network JAR processes stopped; test fixture removed
+
+Диаграмма последовательности: sequence-booking.drawio, sequence-booking.png
+2916 × 3159 пикселей, проверены читаемость, ветви HTTP 201 после COMMIT и
+HTTP 409 после ошибки ограничения, отката и повторного чтения ключа.
+Внешний Telegram не запускался; проверка снимков для приложения Г
+относится к испытанию выделенного тестового бота.

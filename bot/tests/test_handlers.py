@@ -27,7 +27,7 @@ def test_menu_state_and_private_sender() -> None:
         assert "личный чат" in chat.telegram.answers[-1].text
         api.services.assert_not_called()
         await chat.callback(7001, book)
-        assert "Консультация" in chat.last(7001).text
+        assert chat.data_for(7001, "Консультация · 60 мин")
         api.services.assert_awaited_once_with(7001)
         await chat.callback(7001, book)
         assert "устарела" in chat.telegram.answers[-1].text
