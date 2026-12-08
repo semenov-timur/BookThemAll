@@ -42,6 +42,9 @@
 | SRC-32 | 32 | PostgreSQL Global Development Group. [CREATE TABLE](https://www.postgresql.org/docs/17/sql-createtable.html) | 2026-11-12 (редакция 17.12) | 2026-12-20 | Синтаксис ограничений EXCLUDE, WHERE, CHECK, FK и UNIQUE | § 4.1 | Оригинал и редакция проверены, DDL выполнен на 17.11 |
 | SRC-33 | 33 | PostgreSQL Global Development Group. [PostgreSQL Error Codes](https://www.postgresql.org/docs/17/errcodes-appendix.html) | 2026-11-12 (редакция 17.12) | 2026-12-20 | SQLSTATE класса 23: 23P01, 23505, 23503, 23514 | § 4.1 | Оригинал, дата релиза и фактические коды проверены |
 
+| SRC-34 | 34 | Telegram. [Telegram Bot API 10.5](https://core.telegram.org/bots/api) | 2026-11-22 (редакция 10.5) | 2026-12-20 | InlineKeyboardButton: callback_data от 1 до 64 байт; CallbackQuery: отправитель и необходимость answerCallbackQuery | § 4.2 | Открыт оригинал, проверены оба раздела и дата актуальной редакции |
+| SRC-35 | 35 | aiogram. [Finite State Machine, документация 3.34.0](https://docs.aiogram.dev/en/v3.34.0/dispatcher/finite_state_machine/index.html); [карточка выпуска](https://pypi.org/project/aiogram/3.34.0/) | 2026-11-22 (выпуск) | 2026-12-20 | Асинхронные обработчики, состояния, FSMContext, взаимодействие с Telegram Bot API | § 4.2 | Открыты оригинал документации закреплённой версии и карточка выпуска |
+
 ## Материал для перевода
 
 SRC-11. `Retry pattern`, раздел `Issues and considerations`, подраздел `Idempotency`. Начало — «Consider whether the operation is idempotent.» Конец — предложение, содержащее ссылку «HTTP method semantics and idempotency». В подразделе два абзаца, перевод на русский размещён в приложении В. Заголовок и границы приведены на языке оригинала, ссылки сохранены. Сверено, что условие идемпотентности, возможные повторные побочные эффекты, успешная обработка до потери ответа и предположение повторяющего клиента сохранены.

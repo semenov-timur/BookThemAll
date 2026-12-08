@@ -1,0 +1,55 @@
+T4.5 — каркас Telegram-бота и асинхронный HTTP-клиент
+Дата 2026-12-20, базовый коммит cf1a097, рабочая версия T4.5.
+Среда: Python 3.14.7, aiogram 3.34.0, aiohttp 3.14.5, Pydantic 2.14.4,
+pytest 9.2.0, Ruff 0.17.8, PostgreSQL 17.11, Java JAR.
+Изолированная база bookthemall_test, порт 55433.
+
+Перед изменениями повторён сетевой тест T4.4 на отдельной синтетической
+фикстуре (см. t4-4-postgres-api.txt):
+network health 200
+network S2 200
+network S3 201
+network view 200
+network foreign view 200
+network S18.1 replay after restart 200
+network view after restart 200
+network foreign cancel 404
+network cancel 200
+network cancel repeat 200
+network search again 200
+network database final: P1 CONFIRMED; P2 CANCELLED; rows=2
+network JAR processes stopped; test fixture removed
+
+Отдельное окружение: Python 3.14.7 -m venv bot/.venv; установлен aiogram
+3.34.0, pytest 9.2.0, Ruff 0.17.8, полный pip freeze перенесён в
+requirements.txt и requirements-dev.txt; проверена установка из списка
+без сети при уже установленных пакетах.
+bot/.venv/bin/python -m pip check
+No broken requirements found.
+bot/.venv/bin/python -m pytest -q bot/tests
+13 passed
+bot/.venv/bin/ruff check bot
+All checks passed!
+bot/.venv/bin/ruff check --select E,F,I --line-length 79 bot
+All checks passed!
+prototype/.venv/bin/python -m pytest -q prototype/tests
+34 passed
+
+Новый ApiClient проверен на отдельном JAR с тестовым URL и временным
+секретом, JSON фикстуры: синтетические 3 клиента, 1 специалист, 2 услуги,
+рабочий отрезок 2030-01-15 10:00–12:00 MSK, P1 10:30–11:00.
+health → services → specialists → slots (U60, 11:00) → create → replay
+→ appointments владельца и другого клиента → чужая отмена 404 →
+отмена владельца → history → future → slots.
+Фактический вывод:
+ApiClient health/services/specialists/slots: real API OK
+ApiClient confirm/replay/view/foreign cancel/cancel/history/search: OK
+PostgreSQL P1 CONFIRMED, P2 CANCELLED, 2 rows
+network JAR processes stopped; test fixture removed
+
+Синтетические Telegram Update прошли Dispatcher и FSM, ответы Telegram
+API перехвачены RecordingTelegram; 6 callback query получили ответы.
+Так исключена отправка сообщений реальным чатам.
+env -u BOT_TOKEN -u BOT_SERVICE_TOKEN bot/.venv/bin/python -m bot
+Проверьте BOT_TOKEN, BOT_SERVICE_TOKEN, BACKEND_URL и APP_TIME_ZONE.
+Код завершения 1; подключение к Telegram не выполнялось.

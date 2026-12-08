@@ -771,6 +771,10 @@ CONSTRAINT appointments_no_overlap EXCLUDE USING gist (
 
 ### Интерфейс Telegram-бота и взаимодействие с сервером
 
+Клиентский модуль реализован на Python 3.14 с использованием aiogram 3.34.0 [35]. Асинхронный HTTP-клиент на aiohttp обращается к семи операциям Java REST API. Для разбора ответов применяются модели Pydantic с обязательными полями и типами, соответствующими контракту. Клиент передаёт служебный секрет в заголовке Authorization и идентификатор доверенного отправителя личного сообщения в X-Telegram-User-Id. Секреты задаются переменными окружения. Обращения к базе данных и вычисление доступных интервалов выполняются на сервере.
+
+Диалог реализован средствами конечного автомата aiogram. Состояния изолированы по пользователю и чату, одновременные обновления одного диалога обрабатываются последовательно. Кнопка содержит случайный идентификатор текущего экрана и порядковый номер действия в пределах экрана. Данные активного шага хранятся в памяти процесса. Это позволяет проверять принадлежность кнопки действующему диалогу до запроса к серверу. Telegram ограничивает размер callback_data 64 байтами и требует отвечать на полученный callback query [34]. При неверном идентификаторе действие отклоняется с уведомлением пользователя. Для запуска предусмотрен один процесс long polling. При первичной проверке выполнены 13 автоматизированных испытаний настроек, методов HTTP-клиента, обработки синтетических обновлений и изоляции меню. Асинхронный клиент дополнительно проверен по всем семи операциям на работающем Java API с PostgreSQL. Получены ожидаемые результаты создания, повтора, просмотра, отказа чужой отмены, отмены и освобождения интервала. Проверка соединения с Telegram отложена до предоставления выделенного тестового токена.
+
 Порядок обмена данными при подтверждении записи показан на рисунке 9.
 
 [Рисунок – Диаграмма последовательности взаимодействия клиента, бота, Java API и PostgreSQL]
@@ -840,6 +844,8 @@ CONSTRAINT appointments_no_overlap EXCLUDE USING gist (
 31) The PostgreSQL Global Development Group. PostgreSQL 17 Documentation. 8.17. Range Types. Редакция 17.12 от 12.11.2026. URL: https://www.postgresql.org/docs/17/rangetypes.html (дата обращения: 20.12.2026).
 32) The PostgreSQL Global Development Group. PostgreSQL 17 Documentation. CREATE TABLE. Редакция 17.12 от 12.11.2026. URL: https://www.postgresql.org/docs/17/sql-createtable.html (дата обращения: 20.12.2026).
 33) The PostgreSQL Global Development Group. PostgreSQL 17 Documentation. Appendix A. PostgreSQL Error Codes. Редакция 17.12 от 12.11.2026. URL: https://www.postgresql.org/docs/17/errcodes-appendix.html (дата обращения: 20.12.2026).
+34) Telegram. Telegram Bot API 10.5. InlineKeyboardButton, CallbackQuery. Редакция от 22.11.2026. URL: https://core.telegram.org/bots/api (дата обращения: 20.12.2026).
+35) aiogram. Finite State Machine. Documentation 3.34.0. Выпуск от 22.11.2026. URL: https://docs.aiogram.dev/en/v3.34.0/dispatcher/finite_state_machine/index.html (дата обращения: 20.12.2026).
 
 # ПРИЛОЖЕНИЕ А. ПРОЦЕДУРНАЯ РЕАЛИЗАЦИЯ НА PYTHON
 
