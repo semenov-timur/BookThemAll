@@ -1,0 +1,36 @@
+T4.3, 2026-12-20. HEAD b9bae43, macOS arm64, PostgreSQL 17.11, JDK 17.0.20.1, Spring Boot 4.2.0, Hibernate 7.4.15.Final, Spring Data JPA 2026.1.0 (BOM).
+Ожидание: 6 ORM-сущностей и validate без пересоздания, две услуги/специалиста, четыре пары, 14 будущих рабочих интервалов, повтор без дубликатов.
+Maven clean verify с BOOKTHEMALL_TEST_DB_URL на изолированную bookthemall_test; пароль из локального примера.
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.078 s -- in ru.bookthemall.backend.BookThemAllBackendApplicationTests
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.138 s -- in ru.bookthemall.backend.ApiWiringTests
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.129 s -- in ru.bookthemall.backend.WebInfrastructureTests
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.263 s -- in ru.bookthemall.backend.persistence.PostgresMigrationTests
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.006 s -- in ru.bookthemall.backend.persistence.InMemoryBookingRepositoryTests
+ORM validated=6 ddl-auto=validate migrations=2
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.700 s -- in ru.bookthemall.backend.persistence.PostgresOrmTests
+[INFO] Tests run: 21, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.247 s -- in ru.bookthemall.backend.application.HttpApiScenarioTests
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.010 s -- in ru.bookthemall.backend.application.BookingApplicationServiceTests
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.048 s -- in ru.bookthemall.backend.application.HttpApiBoundaryTests
+[WARNING] Tests run: 25, Failures: 0, Errors: 0, Skipped: 2, Time elapsed: 0.029 s -- in ru.bookthemall.backend.application.SharedScenarioTests
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.013 s -- in ru.bookthemall.backend.domain.DomainModelTests
+[INFO] Tests run: 82, Failures: 0, Errors: 0, Skipped: 2
+[INFO] BUILD SUCCESS
+Профиль postgres: spring.jpa.hibernate.ddl-auto=validate, spring.sql.init.mode=never, spring.jpa.open-in-view=false. Flyway применяет схему, Hibernate сверяет маппинг шести сущностей; составной EmbeddedId пары; Instant соответствует timestamptz. Профиль memory сохраняет независимые проверки без БД.
+Два запуска с публичным локальным паролем, без web-интерфейса:
+java -jar backend/target/bookthemall-backend-0.0.1-SNAPSHOT.jar --spring.profiles.active=demo --spring.main.web-application-type=none
+Первый: Flyway успешно применил две миграции, JPA EntityManagerFactory инициализирован, приложение завершилось.
+bookthemall_demo|2|2|4|14|0|0|2026-12-21 09:00:00|2026-12-27 17:00:00
+(специалисты, услуги, пары, интервалы, записи, пользователи, начало и конец расписания в Europe/Moscow).
+Добавлена собственная контрольная услуга 999999, duration=45, active=false.
+После повторного запуска Flyway: no migration necessary; Hibernate validate успешен.
+MD5 четырёх полных упорядоченных наборов (услуги, интервалы, специалисты, пары), до повтора:
+8aa64cb6f5d1e41e073bbe0eedcb8b34
+0ca7a455163b99b1098b8bb5103b897e
+97ddc4644b2c927045dc468ab412b056
+ce5404f4e061ca8a2d96d7499ac8e927
+После повтора: те же 4 значения, cmp exit 0; DEМO SNAPSHOTS IDENTICAL.
+Контрольная услуга: count=1 со всеми прежними полями; удалена только эта специально созданная строка.
+bookthemall_demo|2|2|4|14|0|0|2026-12-21 09:00:00|2026-12-27 17:00:00
+bookthemall_test|0|0 (services, work_intervals)
+bookthemall|0 (число таблиц public)
+Демонстрационный профиль проверяет отдельное имя БД, использует транзакцию и advisory xact lock. Стабильные идентификаторы, ON CONFLICT DO NOTHING, контроль совпадения данных при конфликте; семь дней начиная с завтра относительно часов/часового пояса. Обучающие тесты сохраняют свои фиксированные даты, реальные ID пользователей не используются. Действия через API на постоянном хранилище относятся T4.4.
