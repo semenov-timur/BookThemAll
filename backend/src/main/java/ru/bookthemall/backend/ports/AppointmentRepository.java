@@ -16,6 +16,14 @@ public interface AppointmentRepository {
 
   List<Appointment> findConfirmedBySpecialistId(long specialistId);
 
+  default List<Appointment> findConfirmedBySpecialistIdAndPeriod(
+      long specialistId, Instant from, Instant to) {
+    TimeInterval period = new TimeInterval(from, to);
+    return findConfirmedBySpecialistId(specialistId).stream()
+        .filter(appointment -> appointment.interval().overlaps(period))
+        .toList();
+  }
+
   /**
    * Атомарно добавляет новую подтверждённую запись с выделением идентификатора.
    * Проверка занятого ключа предшествует проверке пересечения. При любом конфликте

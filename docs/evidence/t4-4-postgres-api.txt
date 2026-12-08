@@ -1,0 +1,64 @@
+T4.4 — постоянные адаптеры и сквозной API
+Дата: 2026-12-20. Базовая версия ceeee31, проверяемая рабочая версия T4.4.
+Среда: macOS arm64, Temurin 17.0.20.1, Maven 3.10.3, Spring Boot 4.2.0,
+PostgreSQL 17.11, база bookthemall_test, порт 55433, Flyway 12.11.0.
+Рабочие и демонстрационные данные изолированы.
+
+Предварительное ожидание: P1 у A 10:30–11:00, U60 доступна в 11:00.
+P2 C2 11:00–12:00 (201), повтор 200 и прежний ID; независимый конфликт
+409, чужой просмотр пуст, чужая отмена 404, правильная отмена позволяет
+вновь выбрать 11:00. P1 CONFIRMED, P2 CANCELLED. S7 — 201/409,
+S16.3 — 200/201 с общим ID, в обоих случаях две строки включая P1.
+
+Команда чистой сборки в backend/ с явно выбранным JDK 17:
+export MAVEN_USER_HOME="$PWD/.local/maven"
+export BOOKTHEMALL_TEST_DB_URL=jdbc:postgresql://127.0.0.1:55433/bookthemall_test
+# POSTGRES_USER, POSTGRES_PASSWORD заданы отдельно из локального примера.
+./mvnw -o -B -ntp -Dmaven.repo.local="$MAVEN_USER_HOME/repository" clean verify
+
+Из фактического вывода:
+POSTGRES registration=one user, different parameters=201/409 IDEMPOTENCY_CONFLICT
+POSTGRES lifecycle S2→S3→view→cancel→search: 201,200,409,409,404,200; P1 confirmed, P2 cancelled; rows=2
+POSTGRES S16.3: 200/201, identical ID, rows=2
+POSTGRES S7: 201/409, rows=2, owner=winner, P1 confirmed
+ORM validated=6 ddl-auto=validate migrations=2
+[INFO] Tests run: 86, Failures: 0, Errors: 0, Skipped: 2
+[INFO] BUILD SUCCESS
+
+Сетевое испытание: запущен собранный JAR дважды на случайном свободном
+порту loopback, с профилем postgres по умолчанию, BOOKTHEMALL_DB_URL для
+тестовой базы и временным секретом. Создана отдельная синтетическая
+фикстура (3 клиента, 1 специалист, 2 услуги, 1 интервал, P1).
+Между view и replay остановлен и повторно запущен сервер.
+network health 200
+network S2 200
+network S3 201
+network view 200
+network foreign view 200
+network S18.1 replay after restart 200
+network view after restart 200
+network foreign cancel 404
+network cancel 200
+network cancel repeat 200
+network search again 200
+network database final: P1 CONFIRMED; P2 CANCELLED; rows=2; persistent ID after JAR restart
+network JAR processes stopped; test fixture removed
+
+Регрессия:
+prototype/.venv/bin/python -m pytest -q prototype/tests
+34 passed
+prototype/.venv/bin/ruff check prototype
+All checks passed!
+prototype/.venv/bin/ruff check --select E,F,I --line-length 79 prototype
+All checks passed!
+openapi_spec_validator docs/api/openapi.yaml
+docs/api/openapi.yaml: OK
+107/107 фактических HTTP-тел прежних тестов соответствуют схемам,
+13/13 именованных примеров точно совпали.
+49/49 строк SCENARIO по номеру случая и шага совпали с
+docs/evidence/t3-7-comparison.txt (ответы и полные состояния).
+
+UML: сверены изменения шести типов с javap -p в backend/target/classes,
+три связи реализации PostgresBookingRepository соответствуют декларации
+класса; всего 8 реализаций и 4 обобщения. Экспорт draw.io 6128 × 5316,
+визуально проверены подписи, компоновка и читаемость.

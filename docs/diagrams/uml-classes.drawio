@@ -1,39 +1,39 @@
 <?xml version='1.0' encoding='utf-8'?>
 <mxfile host="app.diagrams.net" compressed="false">
   <diagram id="uml-classes" name="Объектная модель BookThemAll">
-    <mxGraphModel dx="3120" dy="2460" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="3120" pageHeight="2460" background="#ffffff" math="0" shadow="0">
+    <mxGraphModel dx="3120" dy="2760" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="3120" pageHeight="2760" background="#ffffff" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
         <mxCell id="application" value="" vertex="1" parent="1" style="rounded=0;html=0;strokeColor=#555555;strokeWidth=2;fillColor=#f2f2f2;">
-          <mxGeometry x="30" y="25" width="1410" height="1130" as="geometry" />
+          <mxGeometry x="30" y="25" width="1410" height="1430" as="geometry" />
         </mxCell>
         <mxCell id="application-label" value="«package» application" vertex="1" parent="1" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=25;fontColor=#000000;fontStyle=1;align=left;verticalAlign=middle;spacing=0;" connectable="0">
           <mxGeometry x="46" y="33" width="1378" height="38" as="geometry" />
         </mxCell>
         <mxCell id="ports" value="" vertex="1" parent="1" style="rounded=0;html=0;strokeColor=#555555;strokeWidth=2;fillColor=#f2f2f2;">
-          <mxGeometry x="1520.0" y="25.0" width="750" height="1130" as="geometry" />
+          <mxGeometry x="1520.0" y="25.0" width="750" height="1430" as="geometry" />
         </mxCell>
         <mxCell id="ports-label" value="«package» ports" vertex="1" parent="1" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=25;fontColor=#000000;fontStyle=1;align=left;verticalAlign=middle;spacing=0;" connectable="0">
           <mxGeometry x="1536.0" y="33.0" width="718" height="38" as="geometry" />
         </mxCell>
         <mxCell id="persistence" value="" vertex="1" parent="1" style="rounded=0;html=0;strokeColor=#555555;strokeWidth=2;fillColor=#f2f2f2;">
-          <mxGeometry x="2350.0" y="25.0" width="740" height="1130" as="geometry" />
+          <mxGeometry x="2350.0" y="25.0" width="740" height="1430" as="geometry" />
         </mxCell>
         <mxCell id="persistence-label" value="«package» persistence" vertex="1" parent="1" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=25;fontColor=#000000;fontStyle=1;align=left;verticalAlign=middle;spacing=0;" connectable="0">
           <mxGeometry x="2366.0" y="33.0" width="708" height="38" as="geometry" />
         </mxCell>
         <mxCell id="domain" value="" vertex="1" parent="1" style="rounded=0;html=0;strokeColor=#555555;strokeWidth=2;fillColor=#f2f2f2;">
-          <mxGeometry x="30" y="1235.0" width="2280" height="1145" as="geometry" />
+          <mxGeometry x="30" y="1535.0" width="2280" height="1145" as="geometry" />
         </mxCell>
         <mxCell id="domain-label" value="«package» domain" vertex="1" parent="1" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=25;fontColor=#000000;fontStyle=1;align=left;verticalAlign=middle;spacing=0;" connectable="0">
-          <mxGeometry x="46" y="1243.0" width="2248" height="38" as="geometry" />
+          <mxGeometry x="46" y="1543.0" width="2248" height="38" as="geometry" />
         </mxCell>
         <mxCell id="errors" value="" vertex="1" parent="1" style="rounded=0;html=0;strokeColor=#555555;strokeWidth=2;fillColor=#f2f2f2;">
-          <mxGeometry x="2350.0" y="1235.0" width="740" height="1145" as="geometry" />
+          <mxGeometry x="2350.0" y="1535.0" width="740" height="1145" as="geometry" />
         </mxCell>
         <mxCell id="errors-label" value="«package» errors" vertex="1" parent="1" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=25;fontColor=#000000;fontStyle=1;align=left;verticalAlign=middle;spacing=0;" connectable="0">
-          <mxGeometry x="2366.0" y="1243.0" width="708" height="38" as="geometry" />
+          <mxGeometry x="2366.0" y="1543.0" width="708" height="38" as="geometry" />
         </mxCell>
         <mxCell id="AvailabilityService" value="" vertex="1" parent="1" style="rounded=0;html=0;strokeColor=#000000;strokeWidth=2;fillColor=#ffffff;">
           <mxGeometry x="55" y="80" width="640" height="174" as="geometry" />
@@ -111,7 +111,7 @@
           <mxGeometry x="10" y="65" width="207" height="52" as="geometry" />
         </mxCell>
         <mxCell id="CatalogRepository" value="" vertex="1" parent="1" style="rounded=0;html=0;strokeColor=#000000;strokeWidth=2;fillColor=#ffffff;">
-          <mxGeometry x="1545.0" y="80.0" width="700" height="274" as="geometry" />
+          <mxGeometry x="1545.0" y="80.0" width="700" height="301" as="geometry" />
         </mxCell>
         <mxCell id="CatalogRepository-stereotype" value="«interface»" vertex="1" parent="CatalogRepository" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=19;fontColor=#000000;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" connectable="0">
           <mxGeometry x="5" y="3" width="690" height="23" as="geometry" />
@@ -122,11 +122,11 @@
         <mxCell id="CatalogRepository-divider-0" value="" vertex="1" parent="CatalogRepository" style="rounded=0;strokeColor=none;fillColor=#000000;" connectable="0">
           <mxGeometry x="1" y="58" width="698" height="1" as="geometry" />
         </mxCell>
-        <mxCell id="CatalogRepository-part-0" value="+ findClient(clientId: long): Optional&lt;Client&gt;&#10;+ findClientByTelegramId(telegramId: long): Optional&lt;Client&gt;&#10;+ getOrCreateClient(telegramId: long): Client&#10;+ findSpecialist(specialistId: long): Optional&lt;Specialist&gt;&#10;+ findService(serviceId: long): Optional&lt;ServiceOffering&gt;&#10;+ findPair(specialistId: long, serviceId: long): Optional&lt;SpecialistService&gt;&#10;+ findAllSpecialists(): List&lt;Specialist&gt;&#10;+ findAllServices(): List&lt;ServiceOffering&gt;" vertex="1" parent="CatalogRepository" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=19;fontColor=#000000;fontStyle=0;align=left;verticalAlign=middle;spacing=0;" connectable="0">
-          <mxGeometry x="10" y="65" width="680" height="202" as="geometry" />
+        <mxCell id="CatalogRepository-part-0" value="+ findClient(clientId: long): Optional&lt;Client&gt;&#10;+ findClientByTelegramId(telegramId: long): Optional&lt;Client&gt;&#10;+ getOrCreateClient(telegramId: long): Client&#10;+ findSpecialist(specialistId: long): Optional&lt;Specialist&gt;&#10;+ findService(serviceId: long): Optional&lt;ServiceOffering&gt;&#10;+ findPair(specialistId: long, serviceId: long): Optional&lt;SpecialistService&gt;&#10;+ findAllSpecialists(): List&lt;Specialist&gt;&#10;+ findAllServices(): List&lt;ServiceOffering&gt;&#10;+ lockSpecialistForBooking(specialistId: long): void" vertex="1" parent="CatalogRepository" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=19;fontColor=#000000;fontStyle=0;align=left;verticalAlign=middle;spacing=0;" connectable="0">
+          <mxGeometry x="10" y="65" width="680" height="229" as="geometry" />
         </mxCell>
         <mxCell id="WorkIntervalRepository" value="" vertex="1" parent="1" style="rounded=0;html=0;strokeColor=#000000;strokeWidth=2;fillColor=#ffffff;">
-          <mxGeometry x="1545.0" y="368.0" width="700" height="99" as="geometry" />
+          <mxGeometry x="1545.0" y="415" width="700" height="153" as="geometry" />
         </mxCell>
         <mxCell id="WorkIntervalRepository-stereotype" value="«interface»" vertex="1" parent="WorkIntervalRepository" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=19;fontColor=#000000;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" connectable="0">
           <mxGeometry x="5" y="3" width="690" height="23" as="geometry" />
@@ -137,11 +137,11 @@
         <mxCell id="WorkIntervalRepository-divider-0" value="" vertex="1" parent="WorkIntervalRepository" style="rounded=0;strokeColor=none;fillColor=#000000;" connectable="0">
           <mxGeometry x="1" y="58" width="698" height="1" as="geometry" />
         </mxCell>
-        <mxCell id="WorkIntervalRepository-part-0" value="+ findWorkIntervals(specialistId: long): List&lt;WorkInterval&gt;" vertex="1" parent="WorkIntervalRepository" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=19;fontColor=#000000;fontStyle=0;align=left;verticalAlign=middle;spacing=0;" connectable="0">
-          <mxGeometry x="10" y="65" width="680" height="27" as="geometry" />
+        <mxCell id="WorkIntervalRepository-part-0" value="+ findWorkIntervals(specialistId: long): List&lt;WorkInterval&gt;&#10;+ findWorkIntervals(specialistId: long, from: Instant,&#10;   to: Instant): List&lt;WorkInterval&gt;" vertex="1" parent="WorkIntervalRepository" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=19;fontColor=#000000;fontStyle=0;align=left;verticalAlign=middle;spacing=0;" connectable="0">
+          <mxGeometry x="10" y="65" width="680" height="81" as="geometry" />
         </mxCell>
         <mxCell id="AppointmentRepository" value="" vertex="1" parent="1" style="rounded=0;html=0;strokeColor=#000000;strokeWidth=2;fillColor=#ffffff;">
-          <mxGeometry x="1545.0" y="480.0" width="700" height="274" as="geometry" />
+          <mxGeometry x="1545.0" y="610" width="700" height="328" as="geometry" />
         </mxCell>
         <mxCell id="AppointmentRepository-stereotype" value="«interface»" vertex="1" parent="AppointmentRepository" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=19;fontColor=#000000;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" connectable="0">
           <mxGeometry x="5" y="3" width="690" height="23" as="geometry" />
@@ -152,8 +152,8 @@
         <mxCell id="AppointmentRepository-divider-0" value="" vertex="1" parent="AppointmentRepository" style="rounded=0;strokeColor=none;fillColor=#000000;" connectable="0">
           <mxGeometry x="1" y="58" width="698" height="1" as="geometry" />
         </mxCell>
-        <mxCell id="AppointmentRepository-part-0" value="+ findByClientAndRequestKey(clientId: long, requestKey: String):&#10;   Optional&lt;Appointment&gt;&#10;+ findByIdAndClientId(appointmentId: long, clientId: long): Optional&lt;Appointment&gt;&#10;+ findByClientId(clientId: long): List&lt;Appointment&gt;&#10;+ findConfirmedBySpecialistId(specialistId: long): List&lt;Appointment&gt;&#10;+ addConfirmed(clientId: long, specialistId: long, serviceId: long,&#10;   interval: TimeInterval, createdAt: Instant, requestKey: String): Appointment&#10;+ saveCancellation(cancellation: Appointment): Appointment" vertex="1" parent="AppointmentRepository" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=18;fontColor=#000000;fontStyle=0;align=left;verticalAlign=middle;spacing=0;" connectable="0">
-          <mxGeometry x="10" y="65" width="680" height="202" as="geometry" />
+        <mxCell id="AppointmentRepository-part-0" value="+ findByClientAndRequestKey(clientId: long, requestKey: String):&#10;   Optional&lt;Appointment&gt;&#10;+ findByIdAndClientId(appointmentId: long, clientId: long): Optional&lt;Appointment&gt;&#10;+ findByClientId(clientId: long): List&lt;Appointment&gt;&#10;+ findConfirmedBySpecialistId(specialistId: long): List&lt;Appointment&gt;&#10;+ addConfirmed(clientId: long, specialistId: long, serviceId: long,&#10;   interval: TimeInterval, createdAt: Instant, requestKey: String): Appointment&#10;+ saveCancellation(cancellation: Appointment): Appointment&#10;+ findConfirmedBySpecialistIdAndPeriod(specialistId: long,&#10;   from: Instant, to: Instant): List&lt;Appointment&gt;" vertex="1" parent="AppointmentRepository" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=18;fontColor=#000000;fontStyle=0;align=left;verticalAlign=middle;spacing=0;" connectable="0">
+          <mxGeometry x="10" y="65" width="680" height="256" as="geometry" />
         </mxCell>
         <mxCell id="InMemoryBookingRepository" value="" vertex="1" parent="1" style="rounded=0;html=0;strokeColor=#000000;strokeWidth=2;fillColor=#ffffff;">
           <mxGeometry x="2375.0" y="155.0" width="690" height="390" as="geometry" />
@@ -176,11 +176,11 @@
         <mxCell id="InMemoryBookingRepository-part-1" value="+ InMemoryBookingRepository(List&lt;Client&gt;,&#10;   List&lt;Specialist&gt;, List&lt;ServiceOffering&gt;,&#10;   List&lt;SpecialistService&gt;, List&lt;WorkInterval&gt;,&#10;   List&lt;Appointment&gt;)&#10;- checkInsertion(appointment: Appointment): void" vertex="1" parent="InMemoryBookingRepository" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=20;fontColor=#000000;fontStyle=0;align=left;verticalAlign=middle;spacing=0;" connectable="0">
           <mxGeometry x="10" y="256" width="670" height="127" as="geometry" />
         </mxCell>
-        <mxCell id="adapter-note" value="Операции адаптера заданы сигнатурами&#10;трёх реализованных интерфейсов." vertex="1" parent="1" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=21;fontColor=#000000;fontStyle=0;align=left;verticalAlign=middle;spacing=0;" connectable="0">
-          <mxGeometry x="2380.0" y="610.0" width="680" height="75" as="geometry" />
+        <mxCell id="adapter-note" value="Адаптеры реализуют операции трёх&#10;интерфейсов хранения." vertex="1" parent="1" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=21;fontColor=#000000;fontStyle=0;align=left;verticalAlign=middle;spacing=0;" connectable="0">
+          <mxGeometry x="2380.0" y="568" width="680" height="75" as="geometry" />
         </mxCell>
         <mxCell id="Client" value="" vertex="1" parent="1" style="rounded=0;html=0;strokeColor=#000000;strokeWidth=2;fillColor=#ffffff;">
-          <mxGeometry x="405.0" y="1290.0" width="310" height="124" as="geometry" />
+          <mxGeometry x="405.0" y="1590.0" width="310" height="124" as="geometry" />
         </mxCell>
         <mxCell id="Client-stereotype" value="«record»" vertex="1" parent="Client" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=19;fontColor=#000000;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" connectable="0">
           <mxGeometry x="5" y="3" width="300" height="23" as="geometry" />
@@ -195,7 +195,7 @@
           <mxGeometry x="10" y="65" width="290" height="52" as="geometry" />
         </mxCell>
         <mxCell id="Specialist" value="" vertex="1" parent="1" style="rounded=0;html=0;strokeColor=#000000;strokeWidth=2;fillColor=#ffffff;">
-          <mxGeometry x="735.0" y="1290.0" width="345" height="149" as="geometry" />
+          <mxGeometry x="735.0" y="1590.0" width="345" height="149" as="geometry" />
         </mxCell>
         <mxCell id="Specialist-stereotype" value="«record»" vertex="1" parent="Specialist" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=19;fontColor=#000000;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" connectable="0">
           <mxGeometry x="5" y="3" width="335" height="23" as="geometry" />
@@ -210,7 +210,7 @@
           <mxGeometry x="10" y="65" width="325" height="77" as="geometry" />
         </mxCell>
         <mxCell id="ServiceOffering" value="" vertex="1" parent="1" style="rounded=0;html=0;strokeColor=#000000;strokeWidth=2;fillColor=#ffffff;">
-          <mxGeometry x="1100.0" y="1290.0" width="400" height="215" as="geometry" />
+          <mxGeometry x="1100.0" y="1590.0" width="400" height="215" as="geometry" />
         </mxCell>
         <mxCell id="ServiceOffering-stereotype" value="«record»" vertex="1" parent="ServiceOffering" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=19;fontColor=#000000;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" connectable="0">
           <mxGeometry x="5" y="3" width="390" height="23" as="geometry" />
@@ -231,7 +231,7 @@
           <mxGeometry x="10" y="181" width="380" height="27" as="geometry" />
         </mxCell>
         <mxCell id="SpecialistService" value="" vertex="1" parent="1" style="rounded=0;html=0;strokeColor=#000000;strokeWidth=2;fillColor=#ffffff;">
-          <mxGeometry x="1520.0" y="1290.0" width="395" height="149" as="geometry" />
+          <mxGeometry x="1520.0" y="1590.0" width="395" height="149" as="geometry" />
         </mxCell>
         <mxCell id="SpecialistService-stereotype" value="«record»" vertex="1" parent="SpecialistService" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=19;fontColor=#000000;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" connectable="0">
           <mxGeometry x="5" y="3" width="385" height="23" as="geometry" />
@@ -246,7 +246,7 @@
           <mxGeometry x="10" y="65" width="375" height="77" as="geometry" />
         </mxCell>
         <mxCell id="WorkInterval" value="" vertex="1" parent="1" style="rounded=0;html=0;strokeColor=#000000;strokeWidth=2;fillColor=#ffffff;">
-          <mxGeometry x="405.0" y="1560.0" width="480" height="215" as="geometry" />
+          <mxGeometry x="405.0" y="1860.0" width="480" height="215" as="geometry" />
         </mxCell>
         <mxCell id="WorkInterval-stereotype" value="«record»" vertex="1" parent="WorkInterval" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=19;fontColor=#000000;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" connectable="0">
           <mxGeometry x="5" y="3" width="470" height="23" as="geometry" />
@@ -267,7 +267,7 @@
           <mxGeometry x="10" y="156" width="460" height="52" as="geometry" />
         </mxCell>
         <mxCell id="TimeInterval" value="" vertex="1" parent="1" style="rounded=0;html=0;strokeColor=#000000;strokeWidth=2;fillColor=#ffffff;">
-          <mxGeometry x="960.0" y="1560.0" width="520" height="215" as="geometry" />
+          <mxGeometry x="960.0" y="1860.0" width="520" height="215" as="geometry" />
         </mxCell>
         <mxCell id="TimeInterval-stereotype" value="«record»" vertex="1" parent="TimeInterval" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=19;fontColor=#000000;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" connectable="0">
           <mxGeometry x="5" y="3" width="510" height="23" as="geometry" />
@@ -288,7 +288,7 @@
           <mxGeometry x="10" y="131" width="500" height="77" as="geometry" />
         </mxCell>
         <mxCell id="AppointmentStatus" value="" vertex="1" parent="1" style="rounded=0;html=0;strokeColor=#000000;strokeWidth=2;fillColor=#ffffff;">
-          <mxGeometry x="1545.0" y="1560.0" width="370" height="124" as="geometry" />
+          <mxGeometry x="1545.0" y="1860.0" width="370" height="124" as="geometry" />
         </mxCell>
         <mxCell id="AppointmentStatus-stereotype" value="«enum»" vertex="1" parent="AppointmentStatus" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=19;fontColor=#000000;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" connectable="0">
           <mxGeometry x="5" y="3" width="360" height="23" as="geometry" />
@@ -303,7 +303,7 @@
           <mxGeometry x="10" y="65" width="350" height="52" as="geometry" />
         </mxCell>
         <mxCell id="Appointment" value="" vertex="1" parent="1" style="rounded=0;html=0;strokeColor=#000000;strokeWidth=2;fillColor=#ffffff;">
-          <mxGeometry x="725.0" y="1850.0" width="900" height="390" as="geometry" />
+          <mxGeometry x="725.0" y="2150.0" width="900" height="390" as="geometry" />
         </mxCell>
         <mxCell id="Appointment-stereotype" value="«record»" vertex="1" parent="Appointment" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=19;fontColor=#000000;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" connectable="0">
           <mxGeometry x="5" y="3" width="890" height="23" as="geometry" />
@@ -324,10 +324,10 @@
           <mxGeometry x="10" y="206" width="880" height="177" as="geometry" />
         </mxCell>
         <mxCell id="domain-note" value="Связи с каталогом представлены числовыми ID. Поля record доступны через одноимённые методы чтения." vertex="1" parent="1" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=22;fontColor=#000000;fontStyle=0;align=left;verticalAlign=middle;spacing=0;" connectable="0">
-          <mxGeometry x="405.0" y="2285.0" width="1510" height="65" as="geometry" />
+          <mxGeometry x="405.0" y="2585.0" width="1510" height="65" as="geometry" />
         </mxCell>
         <mxCell id="BookingException" value="" vertex="1" parent="1" style="rounded=0;html=0;strokeColor=#000000;strokeWidth=2;fillColor=#ffffff;">
-          <mxGeometry x="2530.0" y="1295.0" width="380" height="190" as="geometry" />
+          <mxGeometry x="2530.0" y="1595.0" width="380" height="190" as="geometry" />
         </mxCell>
         <mxCell id="BookingException-stereotype" value="«abstract»" vertex="1" parent="BookingException" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=19;fontColor=#000000;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" connectable="0">
           <mxGeometry x="5" y="3" width="370" height="23" as="geometry" />
@@ -348,7 +348,7 @@
           <mxGeometry x="10" y="106" width="360" height="77" as="geometry" />
         </mxCell>
         <mxCell id="InvalidSlotException" value="" vertex="1" parent="1" style="rounded=0;html=0;strokeColor=#000000;strokeWidth=2;fillColor=#ffffff;">
-          <mxGeometry x="2375.0" y="1605.0" width="340" height="99" as="geometry" />
+          <mxGeometry x="2375.0" y="1905.0" width="340" height="99" as="geometry" />
         </mxCell>
         <mxCell id="InvalidSlotException-stereotype" value="«class»" vertex="1" parent="InvalidSlotException" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=19;fontColor=#000000;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" connectable="0">
           <mxGeometry x="5" y="3" width="330" height="23" as="geometry" />
@@ -363,7 +363,7 @@
           <mxGeometry x="10" y="65" width="320" height="27" as="geometry" />
         </mxCell>
         <mxCell id="SlotTakenException" value="" vertex="1" parent="1" style="rounded=0;html=0;strokeColor=#000000;strokeWidth=2;fillColor=#ffffff;">
-          <mxGeometry x="2730.0" y="1605.0" width="335" height="99" as="geometry" />
+          <mxGeometry x="2730.0" y="1905.0" width="335" height="99" as="geometry" />
         </mxCell>
         <mxCell id="SlotTakenException-stereotype" value="«class»" vertex="1" parent="SlotTakenException" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=19;fontColor=#000000;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" connectable="0">
           <mxGeometry x="5" y="3" width="325" height="23" as="geometry" />
@@ -378,7 +378,7 @@
           <mxGeometry x="10" y="65" width="315" height="27" as="geometry" />
         </mxCell>
         <mxCell id="AppointmentNotFoundException" value="" vertex="1" parent="1" style="rounded=0;html=0;strokeColor=#000000;strokeWidth=2;fillColor=#ffffff;">
-          <mxGeometry x="2375.0" y="1910.0" width="340" height="99" as="geometry" />
+          <mxGeometry x="2375.0" y="2210.0" width="340" height="99" as="geometry" />
         </mxCell>
         <mxCell id="AppointmentNotFoundException-stereotype" value="«class»" vertex="1" parent="AppointmentNotFoundException" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=19;fontColor=#000000;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" connectable="0">
           <mxGeometry x="5" y="3" width="330" height="23" as="geometry" />
@@ -393,7 +393,7 @@
           <mxGeometry x="10" y="65" width="320" height="27" as="geometry" />
         </mxCell>
         <mxCell id="IdempotencyConflictException" value="" vertex="1" parent="1" style="rounded=0;html=0;strokeColor=#000000;strokeWidth=2;fillColor=#ffffff;">
-          <mxGeometry x="2730.0" y="1910.0" width="335" height="99" as="geometry" />
+          <mxGeometry x="2730.0" y="2210.0" width="335" height="99" as="geometry" />
         </mxCell>
         <mxCell id="IdempotencyConflictException-stereotype" value="«class»" vertex="1" parent="IdempotencyConflictException" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=19;fontColor=#000000;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" connectable="0">
           <mxGeometry x="5" y="3" width="325" height="23" as="geometry" />
@@ -408,29 +408,29 @@
           <mxGeometry x="10" y="65" width="315" height="27" as="geometry" />
         </mxCell>
         <mxCell id="error-note" value="Прикладные коды отказов:&#10;INVALID_INPUT, SLOT_TAKEN, NOT_FOUND,&#10;IDEMPOTENCY_CONFLICT." vertex="1" parent="1" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=22;fontColor=#000000;fontStyle=0;align=left;verticalAlign=middle;spacing=0;" connectable="0">
-          <mxGeometry x="2380.0" y="2110.0" width="680" height="130" as="geometry" />
+          <mxGeometry x="2380.0" y="2410.0" width="680" height="130" as="geometry" />
         </mxCell>
         <mxCell id="implements-CatalogRepository" value="" style="edgeStyle=none;rounded=0;html=0;strokeColor=#000000;strokeWidth=2;endArrow=block;endFill=0;endSize=12;dashed=1;fontFamily=Arial;fontSize=19;labelBackgroundColor=#ffffff;exitX=0;exitY=0.16;entryX=1;entryY=0.5;exitPerimeter=0;entryPerimeter=0;" edge="1" parent="1" source="InMemoryBookingRepository" target="CatalogRepository">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="2325.0" y="217.4" />
-              <mxPoint x="2325.0" y="217.0" />
+              <mxPoint x="2335" y="217" />
+              <mxPoint x="2335" y="230.5" />
             </Array>
           </mxGeometry>
         </mxCell>
         <mxCell id="implements-WorkIntervalRepository" value="" style="edgeStyle=none;rounded=0;html=0;strokeColor=#000000;strokeWidth=2;endArrow=block;endFill=0;endSize=12;dashed=1;fontFamily=Arial;fontSize=19;labelBackgroundColor=#ffffff;exitX=0;exitY=0.51;entryX=1;entryY=0.5;exitPerimeter=0;entryPerimeter=0;" edge="1" parent="1" source="InMemoryBookingRepository" target="WorkIntervalRepository">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="2315.0" y="353.9" />
-              <mxPoint x="2315.0" y="417.5" />
+              <mxPoint x="2320" y="354" />
+              <mxPoint x="2320" y="491.5" />
             </Array>
           </mxGeometry>
         </mxCell>
         <mxCell id="implements-AppointmentRepository" value="" style="edgeStyle=none;rounded=0;html=0;strokeColor=#000000;strokeWidth=2;endArrow=block;endFill=0;endSize=12;dashed=1;fontFamily=Arial;fontSize=19;labelBackgroundColor=#ffffff;exitX=0;exitY=0.85;entryX=1;entryY=0.5;exitPerimeter=0;entryPerimeter=0;" edge="1" parent="1" source="InMemoryBookingRepository" target="AppointmentRepository">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="2305.0" y="486.5" />
-              <mxPoint x="2305.0" y="617.0" />
+              <mxPoint x="2305" y="486.5" />
+              <mxPoint x="2305" y="774" />
             </Array>
           </mxGeometry>
         </mxCell>
@@ -446,8 +446,8 @@
         <mxCell id="persistence-domain" value="" style="edgeStyle=none;rounded=0;html=0;strokeColor=#000000;strokeWidth=2;endArrow=open;endFill=0;endSize=12;dashed=1;fontFamily=Arial;fontSize=19;labelBackgroundColor=#ffffff;exitX=0.1;exitY=1;entryX=0.9726315789;entryY=0;exitPerimeter=0;entryPerimeter=0;" edge="1" parent="1" source="persistence" target="domain">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="2424.0" y="1210" />
-              <mxPoint x="2247.6" y="1210" />
+              <mxPoint x="2424.0" y="1510.0" />
+              <mxPoint x="2247.6" y="1510.0" />
             </Array>
           </mxGeometry>
         </mxCell>
@@ -457,56 +457,56 @@
         <mxCell id="work-time" value="" style="edgeStyle=none;rounded=0;html=0;strokeColor=#000000;strokeWidth=2;endArrow=open;endFill=0;endSize=12;dashed=0;fontFamily=Arial;fontSize=19;labelBackgroundColor=#ffffff;exitX=1;exitY=0.45;entryX=0;entryY=0.45;exitPerimeter=0;entryPerimeter=0;" edge="1" parent="1" source="WorkInterval" target="TimeInterval">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="915.0" y="1656.75" />
-              <mxPoint x="915.0" y="1656.75" />
+              <mxPoint x="915.0" y="1956.75" />
+              <mxPoint x="915.0" y="1956.75" />
             </Array>
           </mxGeometry>
         </mxCell>
         <mxCell id="appointment-time" value="" style="edgeStyle=none;rounded=0;html=0;strokeColor=#000000;strokeWidth=2;endArrow=open;endFill=0;endSize=12;dashed=0;fontFamily=Arial;fontSize=19;labelBackgroundColor=#ffffff;exitX=0.5;exitY=0;entryX=0.5;entryY=1;exitPerimeter=0;entryPerimeter=0;" edge="1" parent="1" source="Appointment" target="TimeInterval">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="1175.0" y="1815.0" />
-              <mxPoint x="1220.0" y="1815.0" />
+              <mxPoint x="1175.0" y="2115.0" />
+              <mxPoint x="1220.0" y="2115.0" />
             </Array>
           </mxGeometry>
         </mxCell>
         <mxCell id="appointment-status" value="" style="edgeStyle=none;rounded=0;html=0;strokeColor=#000000;strokeWidth=2;endArrow=open;endFill=0;endSize=12;dashed=0;fontFamily=Arial;fontSize=19;labelBackgroundColor=#ffffff;exitX=0.9;exitY=0;entryX=0.5;entryY=1;exitPerimeter=0;entryPerimeter=0;" edge="1" parent="1" source="Appointment" target="AppointmentStatus">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="1535.0" y="1810.0" />
-              <mxPoint x="1730.0" y="1810.0" />
+              <mxPoint x="1535.0" y="2110.0" />
+              <mxPoint x="1730.0" y="2110.0" />
             </Array>
           </mxGeometry>
         </mxCell>
         <mxCell id="extends-InvalidSlotException" value="" style="edgeStyle=none;rounded=0;html=0;strokeColor=#000000;strokeWidth=2;endArrow=block;endFill=0;endSize=12;dashed=0;fontFamily=Arial;fontSize=19;labelBackgroundColor=#ffffff;exitX=0.5;exitY=0;entryX=0.25;entryY=1;exitPerimeter=0;entryPerimeter=0;" edge="1" parent="1" source="InvalidSlotException" target="BookingException">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="2545.0" y="1560.0" />
-              <mxPoint x="2625.0" y="1560.0" />
+              <mxPoint x="2545.0" y="1860.0" />
+              <mxPoint x="2625.0" y="1860.0" />
             </Array>
           </mxGeometry>
         </mxCell>
         <mxCell id="extends-SlotTakenException" value="" style="edgeStyle=none;rounded=0;html=0;strokeColor=#000000;strokeWidth=2;endArrow=block;endFill=0;endSize=12;dashed=0;fontFamily=Arial;fontSize=19;labelBackgroundColor=#ffffff;exitX=0.5;exitY=0;entryX=0.75;entryY=1;exitPerimeter=0;entryPerimeter=0;" edge="1" parent="1" source="SlotTakenException" target="BookingException">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="2897.5" y="1560.0" />
-              <mxPoint x="2815.0" y="1560.0" />
+              <mxPoint x="2897.5" y="1860.0" />
+              <mxPoint x="2815.0" y="1860.0" />
             </Array>
           </mxGeometry>
         </mxCell>
         <mxCell id="extends-not-found" value="" style="edgeStyle=none;rounded=0;html=0;strokeColor=#000000;strokeWidth=2;endArrow=block;endFill=0;endSize=12;dashed=0;fontFamily=Arial;fontSize=19;labelBackgroundColor=#ffffff;exitX=0;exitY=0.5;entryX=0;entryY=0.55;exitPerimeter=0;entryPerimeter=0;" edge="1" parent="1" source="AppointmentNotFoundException" target="BookingException">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="2362.0" y="1959.5" />
-              <mxPoint x="2362.0" y="1399.5" />
+              <mxPoint x="2362.0" y="2259.5" />
+              <mxPoint x="2362.0" y="1699.5" />
             </Array>
           </mxGeometry>
         </mxCell>
         <mxCell id="extends-key" value="" style="edgeStyle=none;rounded=0;html=0;strokeColor=#000000;strokeWidth=2;endArrow=block;endFill=0;endSize=12;dashed=0;fontFamily=Arial;fontSize=19;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=1;entryY=0.55;exitPerimeter=0;entryPerimeter=0;" edge="1" parent="1" source="IdempotencyConflictException" target="BookingException">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="3077.0" y="1959.5" />
-              <mxPoint x="3077.0" y="1399.5" />
+              <mxPoint x="3077.0" y="2259.5" />
+              <mxPoint x="3077.0" y="1699.5" />
             </Array>
           </mxGeometry>
         </mxCell>
@@ -571,7 +571,7 @@
           <mxGeometry x="10" y="65" width="620" height="125" as="geometry" />
         </mxCell>
         <mxCell id="BookingApplicationService" value="" vertex="1" parent="1" style="rounded=0;html=0;strokeColor=#000000;strokeWidth=2;fillColor=#ffffff;">
-          <mxGeometry x="755" y="80" width="660" height="861" as="geometry" />
+          <mxGeometry x="755" y="80" width="660" height="1165" as="geometry" />
         </mxCell>
         <mxCell id="BookingApplicationService-stereotype" value="«class»" vertex="1" parent="BookingApplicationService" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=19;fontColor=#000000;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" connectable="0">
           <mxGeometry x="5" y="3" width="650" height="23" as="geometry" />
@@ -582,14 +582,14 @@
         <mxCell id="BookingApplicationService-divider-0" value="" vertex="1" parent="BookingApplicationService" style="rounded=0;strokeColor=none;fillColor=#000000;" connectable="0">
           <mxGeometry x="1" y="58" width="658" height="1" as="geometry" />
         </mxCell>
-        <mxCell id="BookingApplicationService-part-0" value="- STEP_MINUTES: int {static}&#10;- STEP: Duration {static}&#10;- catalog: CatalogRepository&#10;- schedule: WorkIntervalRepository&#10;- appointments: AppointmentRepository&#10;- clock: Clock&#10;- timezone: ZoneId" vertex="1" parent="BookingApplicationService" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=21;fontColor=#000000;fontStyle=0;align=left;verticalAlign=middle;spacing=0;" connectable="0">
-          <mxGeometry x="10" y="65" width="640" height="175" as="geometry" />
+        <mxCell id="BookingApplicationService-part-0" value="- STEP_MINUTES: int {static}&#10;- STEP: Duration {static}&#10;- catalog: CatalogRepository&#10;- schedule: WorkIntervalRepository&#10;- appointments: AppointmentRepository&#10;- clock: Clock&#10;- timezone: ZoneId&#10;- transaction: BookingTransaction" vertex="1" parent="BookingApplicationService" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=21;fontColor=#000000;fontStyle=0;align=left;verticalAlign=middle;spacing=0;" connectable="0">
+          <mxGeometry x="10" y="65" width="640" height="200" as="geometry" />
         </mxCell>
         <mxCell id="BookingApplicationService-divider-1" value="" vertex="1" parent="BookingApplicationService" style="rounded=0;strokeColor=none;fillColor=#000000;" connectable="0">
-          <mxGeometry x="1" y="247" width="658" height="1" as="geometry" />
+          <mxGeometry x="1" y="272" width="658" height="1" as="geometry" />
         </mxCell>
-        <mxCell id="BookingApplicationService-part-1" value="+ BookingApplicationService(catalog: CatalogRepository,&#10;   schedule: WorkIntervalRepository,&#10;   appointments: AppointmentRepository, clock: Clock,&#10;   timezone: ZoneId)&#10;+ listServices(): List&lt;ServiceView&gt;&#10;+ listSpecialists(serviceId: long): List&lt;SpecialistView&gt;&#10;+ availableSlots(specialistId: long, serviceId: long,&#10;   date: LocalDate): AvailableSlots&#10;+ createAppointment(clientId: long, specialistId: long,&#10;   serviceId: long, startAt: Instant, requestKey: String):&#10;   CreationResult&#10;+ listAppointments(clientId: long, scope: Scope):&#10;   List&lt;AppointmentView&gt;&#10;+ cancelAppointment(clientId: long, appointmentId: long):&#10;   AppointmentView&#10;- activeService(serviceId: long): ServiceOffering&#10;- activePair(specialistId: long, serviceId: long): boolean&#10;- compatibleService(specialistId: long, serviceId: long):&#10;   ServiceOffering&#10;- requireClient(clientId: long): void&#10;- replay(previous: Appointment, specialistId: long,&#10;   serviceId: long, startAt: Instant): CreationResult&#10;- view(appointment: Appointment): AppointmentView&#10;- localTime(moment: Instant): OffsetDateTime" vertex="1" parent="BookingApplicationService" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=19;fontColor=#000000;fontStyle=0;align=left;verticalAlign=middle;spacing=0;" connectable="0">
-          <mxGeometry x="10" y="254" width="640" height="600" as="geometry" />
+        <mxCell id="BookingApplicationService-part-1" value="+ BookingApplicationService(catalog: CatalogRepository,&#10;   schedule: WorkIntervalRepository,&#10;   appointments: AppointmentRepository, clock: Clock,&#10;   timezone: ZoneId)&#10;+ BookingApplicationService(catalog: CatalogRepository,&#10;   schedule: WorkIntervalRepository,&#10;   appointments: AppointmentRepository, clock: Clock,&#10;   timezone: ZoneId, transaction: BookingTransaction)&#10;+ listServices(): List&lt;ServiceView&gt;&#10;+ listSpecialists(serviceId: long): List&lt;SpecialistView&gt;&#10;+ availableSlots(specialistId: long, serviceId: long,&#10;   date: LocalDate): AvailableSlots&#10;+ createAppointment(clientId: long, specialistId: long,&#10;   serviceId: long, startAt: Instant, requestKey: String):&#10;   CreationResult&#10;+ listAppointments(clientId: long, scope: Scope):&#10;   List&lt;AppointmentView&gt;&#10;+ cancelAppointment(clientId: long, appointmentId: long):&#10;   AppointmentView&#10;- confirm(clientId: long, specialistId: long, serviceId: long,&#10;   startAt: Instant, requestKey: String): CreationResult&#10;- cancel(clientId: long, appointmentId: long): AppointmentView&#10;- activeService(serviceId: long): ServiceOffering&#10;- activePair(specialistId: long, serviceId: long): boolean&#10;- compatibleService(specialistId: long, serviceId: long):&#10;   ServiceOffering&#10;- requireClient(clientId: long): void&#10;- replay(previous: Appointment, specialistId: long,&#10;   serviceId: long, startAt: Instant): CreationResult&#10;- view(appointment: Appointment): AppointmentView&#10;- localTime(moment: Instant): OffsetDateTime" vertex="1" parent="BookingApplicationService" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=19;fontColor=#000000;fontStyle=0;align=left;verticalAlign=middle;spacing=0;" connectable="0">
+          <mxGeometry x="10" y="279" width="640" height="877" as="geometry" />
         </mxCell>
         <mxCell id="application-ports" value="" style="edgeStyle=none;rounded=0;html=0;strokeColor=#000000;strokeWidth=2;endArrow=open;endFill=0;endSize=12;dashed=1;fontFamily=Arial;fontSize=19;labelBackgroundColor=#ffffff;exitX=1;exitY=0.42;entryX=0;entryY=0.42;exitPerimeter=0;entryPerimeter=0;" edge="1" parent="1" source="application" target="ports">
           <mxGeometry relative="1" as="geometry" />
@@ -597,21 +597,95 @@
         <mxCell id="application-errors" value="" style="edgeStyle=none;rounded=0;html=0;strokeColor=#000000;strokeWidth=2;endArrow=open;endFill=0;endSize=12;dashed=1;fontFamily=Arial;fontSize=19;labelBackgroundColor=#ffffff;exitX=0.99;exitY=1;entryX=0.01;entryY=0;exitPerimeter=0;entryPerimeter=0;" edge="1" parent="1" source="application" target="errors">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="1425.9" y="1178" />
-              <mxPoint x="2357.4" y="1178" />
+              <mxPoint x="1425.9" y="1478.0" />
+              <mxPoint x="2357.4" y="1478.0" />
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="implements-AvailabilityService" value="" style="edgeStyle=none;rounded=0;html=0;strokeColor=#000000;strokeWidth=2;endArrow=block;endFill=0;endSize=12;dashed=1;fontFamily=Arial;fontSize=19;labelBackgroundColor=#ffffff;exitX=0;exitY=0.095;entryX=1;entryY=0.5;exitPerimeter=0;entryPerimeter=0;" edge="1" parent="1" source="BookingApplicationService" target="AvailabilityService">
+        <mxCell id="implements-AvailabilityService" value="" style="edgeStyle=none;rounded=0;html=0;strokeColor=#000000;strokeWidth=2;endArrow=block;endFill=0;endSize=12;dashed=1;fontFamily=Arial;fontSize=19;labelBackgroundColor=#ffffff;exitX=0;exitY=0.07;entryX=1;entryY=0.5;exitPerimeter=0;entryPerimeter=0;" edge="1" parent="1" source="BookingApplicationService" target="AvailabilityService">
           <mxGeometry relative="1" as="geometry">
             </mxGeometry>
         </mxCell>
-        <mxCell id="implements-BookingService" value="" style="edgeStyle=none;rounded=0;html=0;strokeColor=#000000;strokeWidth=2;endArrow=block;endFill=0;endSize=12;dashed=1;fontFamily=Arial;fontSize=19;labelBackgroundColor=#ffffff;exitX=0;exitY=0.30;entryX=1;entryY=0.5;exitPerimeter=0;entryPerimeter=0;" edge="1" parent="1" source="BookingApplicationService" target="BookingService">
+        <mxCell id="implements-BookingService" value="" style="edgeStyle=none;rounded=0;html=0;strokeColor=#000000;strokeWidth=2;endArrow=block;endFill=0;endSize=12;dashed=1;fontFamily=Arial;fontSize=19;labelBackgroundColor=#ffffff;exitX=0;exitY=0.238;entryX=1;entryY=0.5;exitPerimeter=0;entryPerimeter=0;" edge="1" parent="1" source="BookingApplicationService" target="BookingService">
           <mxGeometry relative="1" as="geometry">
             </mxGeometry>
         </mxCell>
         <mxCell id="application-note" value="ServiceView, SpecialistView, SlotView и AvailableSlots вложены&#10;в AvailabilityService; AppointmentView, CreationResult и Scope —&#10;в BookingService. DTO содержат данные для представления." vertex="1" parent="1" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=21;fontColor=#000000;fontStyle=0;align=left;verticalAlign=middle;spacing=0;" connectable="0">
-          <mxGeometry x="755" y="1000" width="660" height="105" as="geometry" />
+          <mxGeometry x="755" y="1300" width="660" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="BookingTransaction" value="" vertex="1" parent="1" style="rounded=0;html=0;strokeColor=#000000;strokeWidth=2;fillColor=#ffffff;">
+          <mxGeometry x="1545" y="1010" width="700" height="132" as="geometry" />
+        </mxCell>
+        <mxCell id="BookingTransaction-stereotype" value="«interface»" vertex="1" parent="BookingTransaction" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=19;fontColor=#000000;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" connectable="0">
+          <mxGeometry x="5" y="3" width="690" height="23" as="geometry" />
+        </mxCell>
+        <mxCell id="BookingTransaction-name" value="BookingTransaction" vertex="1" parent="BookingTransaction" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=23;fontColor=#000000;fontStyle=1;align=center;verticalAlign=middle;spacing=0;" connectable="0">
+          <mxGeometry x="6" y="27" width="688" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="BookingTransaction-divider-0" value="" vertex="1" parent="BookingTransaction" style="rounded=0;strokeColor=none;fillColor=#000000;" connectable="0">
+          <mxGeometry x="1" y="58" width="698" height="1" as="geometry" />
+        </mxCell>
+        <mxCell id="BookingTransaction-part-0" value="+ &lt;T&gt; execute(action: Supplier&lt;T&gt;): T&#10;+ direct(): BookingTransaction {static}" vertex="1" parent="BookingTransaction" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=19;fontColor=#000000;fontStyle=0;align=left;verticalAlign=middle;spacing=0;" connectable="0">
+          <mxGeometry x="10" y="65" width="680" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="PostgresBookingRepository" value="" vertex="1" parent="1" style="rounded=0;html=0;strokeColor=#000000;strokeWidth=2;fillColor=#ffffff;">
+          <mxGeometry x="2375" y="700" width="690" height="245" as="geometry" />
+        </mxCell>
+        <mxCell id="PostgresBookingRepository-stereotype" value="«class»" vertex="1" parent="PostgresBookingRepository" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=19;fontColor=#000000;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" connectable="0">
+          <mxGeometry x="5" y="3" width="680" height="23" as="geometry" />
+        </mxCell>
+        <mxCell id="PostgresBookingRepository-name" value="PostgresBookingRepository" vertex="1" parent="PostgresBookingRepository" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=23;fontColor=#000000;fontStyle=1;align=center;verticalAlign=middle;spacing=0;" connectable="0">
+          <mxGeometry x="6" y="27" width="678" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="PostgresBookingRepository-divider-0" value="" vertex="1" parent="PostgresBookingRepository" style="rounded=0;strokeColor=none;fillColor=#000000;" connectable="0">
+          <mxGeometry x="1" y="58" width="688" height="1" as="geometry" />
+        </mxCell>
+        <mxCell id="PostgresBookingRepository-part-0" value="- clients: ClientJpaRepository&#10;- specialists: SpecialistJpaRepository&#10;- services: ServiceJpaRepository&#10;- pairs: SpecialistServiceJpaRepository&#10;- schedule: WorkIntervalJpaRepository&#10;- appointments: AppointmentJpaRepository" vertex="1" parent="PostgresBookingRepository" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=19;fontColor=#000000;fontStyle=0;align=left;verticalAlign=middle;spacing=0;" connectable="0">
+          <mxGeometry x="10" y="65" width="670" height="173" as="geometry" />
+        </mxCell>
+        <mxCell id="JpaRepositories" value="«package» persistence.postgres&#10;6 интерфейсов Spring Data JPA&#10;6 ORM-сущностей и SpecialistServiceId" vertex="1" parent="1" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=21;fontColor=#000000;fontStyle=0;align=left;verticalAlign=middle;spacing=0;">
+          <mxGeometry x="2380" y="1030" width="680" height="135" as="geometry" />
+        </mxCell>
+        <mxCell id="TransactionTemplateNote" value="ApiConfiguration выбирает BookingTransaction:&#10;TransactionTemplate (postgres) / direct() (memory)" vertex="1" parent="1" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=21;fontColor=#000000;fontStyle=0;align=left;verticalAlign=middle;spacing=0;">
+          <mxGeometry x="2380" y="1260" width="680" height="108" as="geometry" />
+        </mxCell>
+        <mxCell id="postgres-implements-CatalogRepository" value="" edge="1" parent="1" source="PostgresBookingRepository" target="CatalogRepository" style="edgeStyle=none;rounded=0;html=0;strokeColor=#000000;strokeWidth=2;endArrow=block;endFill=0;endSize=12;dashed=1;fontFamily=Arial;fontSize=19;labelBackgroundColor=#ffffff;exitX=0;exitY=0.2;entryX=1;entryY=0.9;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2290" y="749" />
+              <mxPoint x="2290" y="350" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="postgres-implements-WorkIntervalRepository" value="" edge="1" parent="1" source="PostgresBookingRepository" target="WorkIntervalRepository" style="edgeStyle=none;rounded=0;html=0;strokeColor=#000000;strokeWidth=2;endArrow=block;endFill=0;endSize=12;dashed=1;fontFamily=Arial;fontSize=19;labelBackgroundColor=#ffffff;exitX=0;exitY=0.45;entryX=1;entryY=0.89;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2280" y="810.25" />
+              <mxPoint x="2280" y="551" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="postgres-implements-AppointmentRepository" value="" edge="1" parent="1" source="PostgresBookingRepository" target="AppointmentRepository" style="edgeStyle=none;rounded=0;html=0;strokeColor=#000000;strokeWidth=2;endArrow=block;endFill=0;endSize=12;dashed=1;fontFamily=Arial;fontSize=19;labelBackgroundColor=#ffffff;exitX=0;exitY=0.75;entryX=1;entryY=0.88;exitPerimeter=0;entryPerimeter=0;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2335" y="883.75" />
+              <mxPoint x="2335" y="900" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="postgres-jpa" value="" edge="1" parent="1" source="PostgresBookingRepository" target="JpaRepositories" style="edgeStyle=none;rounded=0;html=0;strokeColor=#000000;strokeWidth=2;endArrow=open;endFill=0;endSize=12;dashed=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="app-transaction" value="" edge="1" parent="1" source="BookingApplicationService" target="BookingTransaction" style="edgeStyle=none;rounded=0;html=0;strokeColor=#000000;strokeWidth=2;endArrow=open;endFill=0;endSize=12;dashed=1;exitX=1;exitY=0.85;entryX=0;entryY=0.5;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="configuration-tx" value="" edge="1" parent="1" source="TransactionTemplateNote" target="BookingTransaction" style="edgeStyle=none;rounded=0;html=0;strokeColor=#000000;strokeWidth=2;endArrow=open;endFill=0;endSize=12;dashed=1;exitX=0;exitY=0.5;entryX=1;entryY=0.5;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2350" y="1314" />
+              <mxPoint x="2350" y="1076" />
+            </Array>
+          </mxGeometry>
         </mxCell>
       </root>
     </mxGraphModel>

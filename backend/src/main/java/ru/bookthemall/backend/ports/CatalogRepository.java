@@ -18,6 +18,9 @@ public interface CatalogRepository {
 
   Optional<Specialist> findSpecialist(long specialistId);
 
+  /** При постоянном хранении сериализует подтверждения одного специалиста внутри транзакции. */
+  default void lockSpecialistForBooking(long specialistId) {}
+
   Optional<ServiceOffering> findService(long serviceId);
 
   Optional<SpecialistService> findPair(long specialistId, long serviceId);

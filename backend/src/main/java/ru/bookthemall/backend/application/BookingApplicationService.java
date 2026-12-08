@@ -21,7 +21,9 @@ import ru.bookthemall.backend.domain.WorkInterval;
 import ru.bookthemall.backend.errors.AppointmentNotFoundException;
 import ru.bookthemall.backend.errors.IdempotencyConflictException;
 import ru.bookthemall.backend.errors.InvalidSlotException;
+import ru.bookthemall.backend.errors.SlotTakenException;
 import ru.bookthemall.backend.ports.AppointmentRepository;
+import ru.bookthemall.backend.ports.BookingTransaction;
 import ru.bookthemall.backend.ports.CatalogRepository;
 import ru.bookthemall.backend.ports.WorkIntervalRepository;
 
@@ -36,6 +38,7 @@ public final class BookingApplicationService implements AvailabilityService, Boo
   private final AppointmentRepository appointments;
   private final Clock clock;
   private final ZoneId timezone;
+  private final BookingTransaction transaction;
 
   public BookingApplicationService(
       CatalogRepository catalog,
@@ -43,11 +46,22 @@ public final class BookingApplicationService implements AvailabilityService, Boo
       AppointmentRepository appointments,
       Clock clock,
       ZoneId timezone) {
+    this(catalog, schedule, appointments, clock, timezone, BookingTransaction.direct());
+  }
+
+  public BookingApplicationService(
+      CatalogRepository catalog,
+      WorkIntervalRepository schedule,
+      AppointmentRepository appointments,
+      Clock clock,
+      ZoneId timezone,
+      BookingTransaction transaction) {
     this.catalog = Objects.requireNonNull(catalog);
     this.schedule = Objects.requireNonNull(schedule);
     this.appointments = Objects.requireNonNull(appointments);
     this.clock = Objects.requireNonNull(clock);
     this.timezone = Objects.requireNonNull(timezone);
+    this.transaction = Objects.requireNonNull(transaction);
   }
 
   @Override
@@ -80,8 +94,9 @@ public final class BookingApplicationService implements AvailabilityService, Boo
     Instant dayStart = date.atStartOfDay(timezone).toInstant();
     Instant dayEnd = date.plusDays(1).atStartOfDay(timezone).toInstant();
     TreeSet<Instant> starts = new TreeSet<>();
-    List<Appointment> busy = appointments.findConfirmedBySpecialistId(specialistId);
-    for (WorkInterval work : schedule.findWorkIntervals(specialistId)) {
+    List<Appointment> busy = appointments.findConfirmedBySpecialistIdAndPeriod(
+        specialistId, dayStart, dayEnd.plus(duration));
+    for (WorkInterval work : schedule.findWorkIntervals(specialistId, dayStart, dayEnd)) {
       Instant start = work.interval().startAt();
       Instant end = work.interval().endAt();
       if (!end.isAfter(dayStart) || !start.isBefore(dayEnd)) {
@@ -114,12 +129,30 @@ public final class BookingApplicationService implements AvailabilityService, Boo
   @Override
   public CreationResult createAppointment(
       long clientId, long specialistId, long serviceId, Instant startAt, String requestKey) {
+    try {
+      return transaction.execute(() -> confirm(clientId, specialistId, serviceId, startAt, requestKey));
+    } catch (IdempotencyConflictException | SlotTakenException conflict) {
+      // Повторный запрос мог получить любое из двух ограничений. Читаем после отката.
+      return transaction.execute(() -> appointments.findByClientAndRequestKey(clientId, requestKey)
+          .map(previous -> replay(previous, specialistId, serviceId, startAt))
+          .orElseThrow(() -> conflict));
+    }
+  }
+
+  private CreationResult confirm(
+      long clientId, long specialistId, long serviceId, Instant startAt, String requestKey) {
     requireClient(clientId);
     if (specialistId <= 0 || serviceId <= 0 || startAt == null
         || requestKey == null || !requestKey.matches("[!-~]{1,128}")) {
       throw new InvalidSlotException("Некорректные данные подтверждения.");
     }
     Optional<Appointment> previous = appointments.findByClientAndRequestKey(clientId, requestKey);
+    if (previous.isPresent()) {
+      return replay(previous.get(), specialistId, serviceId, startAt);
+    }
+    catalog.lockSpecialistForBooking(specialistId);
+    // После ожидания блокировки другой запрос мог уже успешно сохранить этот ключ.
+    previous = appointments.findByClientAndRequestKey(clientId, requestKey);
     if (previous.isPresent()) {
       return replay(previous.get(), specialistId, serviceId, startAt);
     }
@@ -134,22 +167,13 @@ public final class BookingApplicationService implements AvailabilityService, Boo
     } catch (DateTimeException | ArithmeticException exception) {
       throw new InvalidSlotException("Недопустимые границы приёма.");
     }
-    if (schedule.findWorkIntervals(specialistId).stream()
+    if (schedule.findWorkIntervals(specialistId, interval.startAt(), interval.endAt()).stream()
         .noneMatch(work -> work.allows(interval, STEP_MINUTES))) {
       throw new InvalidSlotException("Приём не помещается в рабочий отрезок или нарушает шаг.");
     }
 
-    Appointment created;
-    try {
-      // Порт проверяет уникальность ключа и пересечения при атомарном добавлении.
-      created = appointments.addConfirmed(
-          clientId, specialistId, serviceId, interval, now, requestKey);
-    } catch (IdempotencyConflictException conflict) {
-      // Такой ключ мог сохраниться между чтением и добавлением записи.
-      Appointment committed = appointments.findByClientAndRequestKey(clientId, requestKey)
-          .orElseThrow(() -> conflict);
-      return replay(committed, specialistId, serviceId, startAt);
-    }
+    Appointment created = appointments.addConfirmed(
+        clientId, specialistId, serviceId, interval, now, requestKey);
     return new CreationResult(view(created), false);
   }
 
@@ -170,6 +194,10 @@ public final class BookingApplicationService implements AvailabilityService, Boo
 
   @Override
   public AppointmentView cancelAppointment(long clientId, long appointmentId) {
+    return transaction.execute(() -> cancel(clientId, appointmentId));
+  }
+
+  private AppointmentView cancel(long clientId, long appointmentId) {
     if (clientId <= 0 || appointmentId <= 0) {
       throw new InvalidSlotException("Некорректный идентификатор записи или клиента.");
     }

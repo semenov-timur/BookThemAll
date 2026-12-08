@@ -3,14 +3,19 @@ package ru.bookthemall.backend.web;
 import java.time.Clock;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.function.Supplier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Profile;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import ru.bookthemall.backend.application.BookingApplicationService;
 import ru.bookthemall.backend.persistence.InMemoryBookingRepository;
 import ru.bookthemall.backend.ports.AppointmentRepository;
+import ru.bookthemall.backend.ports.BookingTransaction;
 import ru.bookthemall.backend.ports.CatalogRepository;
 import ru.bookthemall.backend.ports.WorkIntervalRepository;
 import tools.jackson.core.StreamReadFeature;
@@ -22,9 +27,28 @@ import tools.jackson.databind.json.JsonMapper;
 public class ApiConfiguration {
 
   @Bean
+  @Profile("memory")
   InMemoryBookingRepository memoryRepository() {
     return new InMemoryBookingRepository(
         List.of(), List.of(), List.of(), List.of(), List.of(), List.of());
+  }
+
+  @Bean
+  @Profile("memory")
+  BookingTransaction memoryBookingTransaction() {
+    return BookingTransaction.direct();
+  }
+
+  @Bean
+  @Profile("postgres")
+  BookingTransaction postgresBookingTransaction(PlatformTransactionManager manager) {
+    TransactionTemplate template = new TransactionTemplate(manager);
+    return new BookingTransaction() {
+      @Override
+      public <T> T execute(Supplier<T> action) {
+        return template.execute(status -> action.get());
+      }
+    };
   }
 
   @Bean
@@ -40,8 +64,8 @@ public class ApiConfiguration {
   @Bean
   BookingApplicationService bookingApplicationService(
       CatalogRepository catalog, WorkIntervalRepository schedule,
-      AppointmentRepository appointments, Clock clock, ZoneId timezone) {
-    return new BookingApplicationService(catalog, schedule, appointments, clock, timezone);
+      AppointmentRepository appointments, Clock clock, ZoneId timezone, BookingTransaction transaction) {
+    return new BookingApplicationService(catalog, schedule, appointments, clock, timezone, transaction);
   }
 
   @Bean
