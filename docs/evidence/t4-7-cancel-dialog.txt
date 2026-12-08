@@ -1,0 +1,65 @@
+T4.7 — просмотр, история и явное подтверждение отмены
+Дата 2026-12-20, базовый коммит ea12709, рабочая версия T4.7.
+Среда: Python 3.14.7, aiogram 3.34.0, aiohttp 3.14.5, pytest 9.2.0,
+Ruff 0.17.8; Java JAR, PostgreSQL 17.11, bookthemall_test (55433).
+
+Предварительное ожидание:
+P1 C1/A/U30 15.01.2030 10:30–11:00 CONFIRMED. C1 видит P1, C2
+не видит её. Чужая отмена 404. Открытие вопроса отмены, переход назад,
+в меню и прерывание незавершённого диалога сохраняют единственную
+исходную строку. После явного согласия P1 CANCELLED и остаётся в
+истории; повтор отмены сохраняет первый момент. Поиск U30 возвращает
+10:00, 10:30, 11:00, 11:30. C2 создаёт P2 на 10:30–11:00, две строки,
+одна подтверждённая запись у специалиста А.
+
+В корне репозитория:
+bot/.venv/bin/python -m pytest -q bot/tests
+22 passed
+bot/.venv/bin/ruff check bot
+All checks passed!
+bot/.venv/bin/ruff check --select E,F,I --line-length 79 bot
+All checks passed!
+prototype/.venv/bin/python -m pytest -q prototype/tests
+34 passed
+
+Дополнительные тесты bot/tests/test_appointments.py:
+test_own_details_confirmation_and_history — изоляция списка и кнопок
+двух клиентов, детали, отмена только после явного согласия, история
+отменённого и прошедшего приёма без возможности отменить.
+test_cancel_rejection_offers_own_list — 404 и 400 (два случая),
+сообщение безопасно, повторное получение списка.
+test_cancel_unknown_result_retries_same_appointment — имитация
+неопределённого ответа, повтор с прежним идентификатором.
+test_change_service_resets_selection_and_abort_does_not_cancel —
+проверка данных FSM, новый ключ, прежнее подтверждение отклонено,
+создание и отмена не вызываются при прерывании.
+
+Испытание S5/S6/S15 с реальным API:
+запущен собранный JAR с профилем postgres, синтетическим секретом и
+тестовым JDBC URL. В пустой тестовой БД добавлены изолированные
+синтетические данные: три клиента C1/C2/C3, специалист A, услуги U30/U60,
+график 2030-01-15 10:00–12:00 MSK и P1 с 10:30 до 11:00.
+Два приватных диалога TelegramHarness используют общий Dispatcher и
+собственные отправители. Часы интерфейса 2030-01-15 00:30 MSK.
+Кнопки просмотра, подтверждения и прерывания проверены через Update;
+чужая отмена и повтор отмены дополнительно проверены напрямую ApiClient.
+До явного согласия SELECT count(*) FROM appointments = 1, статус P1
+CONFIRMED, cancelled_at IS NULL. После отмены P1 в истории C1,
+её границы и первый cancelledAt совпадают с повторным ответом API.
+После новой записи C2 итоговый запрос
+SELECT client_id,status,starts_at AT TIME ZONE 'Europe/Moscow',
+ends_at AT TIME ZONE 'Europe/Moscow' FROM appointments ORDER BY client_id
+подтвердил обе записи с интервалом 10:30–11:00.
+
+Фактический вывод:
+S5: own list and details; other list empty/foreign cancellation 404; Back/menu leave P1 CONFIRMED
+Aborted booking leaves one appointment and no creation/cancellation
+S6: P1 CANCELLED, original bounds and first cancelledAt retained on repeat; four U30 starts released
+S15: cancelled P1 stays in C1 history; C2 confirms P2 for 10:30–11:00
+All 33 callbacks answered; Telegram transport synthetic
+PostgreSQL: 2 historical rows, P1 CANCELLED, P2 CONFIRMED, same interval 10:30–11:00, C2 owner
+network JAR processes stopped; test fixture removed
+
+Транспорт Telegram заменён перехватом исходящих методов; реальный чат
+не посещался. Код Java, миграции, контракт и диаграмма последовательности
+создания записи сверены, изменения в них для T4.7 не потребовались.

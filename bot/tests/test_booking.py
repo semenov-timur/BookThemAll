@@ -113,7 +113,7 @@ def test_booking_path_and_calendar() -> None:
         assert api.create.await_count == 1
         await chat.click(USER, "Мои записи")
         assert "Запись №2" in chat.last(USER).text
-        api.appointments.assert_awaited_once_with(USER)
+        api.appointments.assert_awaited_once_with(USER, "future")
         for message in chat.telegram.messages:
             for row in message.reply_markup.inline_keyboard:
                 for button in row:

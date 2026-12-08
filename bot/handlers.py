@@ -2,6 +2,7 @@
 
 from collections.abc import Callable
 from datetime import UTC, date, datetime, timedelta
+from typing import Literal
 from uuid import uuid4
 from zoneinfo import ZoneInfo
 
@@ -30,13 +31,15 @@ def appointment_text(item: Appointment) -> str:
     )
 
 
-async def menu(message: Message, state: FSMContext) -> None:
+async def menu(
+    message: Message, state: FSMContext, notice: str = "Выберите действие."
+) -> None:
     await state.clear()
     await show_screen(
         message,
         state,
         Dialog.menu,
-        "Выберите действие.",
+        notice,
         [("Записаться", "book"), ("Мои записи", "appointments")],
     )
 
@@ -187,26 +190,145 @@ async def confirmation(
         [
             ("Подтвердить", "confirm"),
             ("Назад", "back_slots"),
-            ("В меню", "menu"),
+            ("Прервать диалог", "abort_booking"),
         ],
     )
 
 
 async def appointments(
-    message: Message, state: FSMContext, api: ApiClient, user_id: int
+    message: Message,
+    state: FSMContext,
+    api: ApiClient,
+    user_id: int,
+    scope: Literal["future", "history"] = "future",
 ) -> None:
-    items = await api.appointments(user_id)
+    items = await api.appointments(user_id, scope)
+    heading = "Будущие записи" if scope == "future" else "История записей"
+    empty = "Будущих записей нет." if scope == "future" else "История пуста."
     text = "\n\n".join(appointment_text(item) for item in items)
     data = await state.get_data()
-    buttons = [("В меню", "menu")]
+    await state.update_data(
+        appointments=items, appointment_scope=scope, selected_appointment=None
+    )
+    buttons = [
+        (f"Запись №{item.id}", f"appointment:{i}")
+        for i, item in enumerate(items)
+    ]
     if data.get("confirmation_unknown"):
-        buttons.insert(0, ("Повторить подтверждение", "confirm"))
+        buttons.append(("Повторить подтверждение", "confirm"))
+    buttons.append(
+        ("История", "history")
+        if scope == "future"
+        else ("Будущие записи", "appointments")
+    )
+    buttons.extend([("Записаться", "book"), ("В меню", "menu")])
     await show_screen(
         message,
         state,
         Dialog.appointments,
-        text or "Будущих записей нет.",
+        f"{heading}\n\n{text}" if items else empty,
         buttons,
+    )
+
+
+def appointment_details_text(item: Appointment) -> str:
+    text = (
+        f"{appointment_text(item)}\nСоздана: {item.created_at:%d.%m.%Y %H:%M}"
+    )
+    if item.cancelled_at is not None:
+        text += f"\nОтменена: {item.cancelled_at:%d.%m.%Y %H:%M}"
+    return text
+
+
+async def appointment_details(
+    message: Message, state: FSMContext, item: Appointment
+) -> None:
+    data = await state.get_data()
+    await state.update_data(selected_appointment=item)
+    buttons = []
+    if data["appointment_scope"] == "future" and item.status == "CONFIRMED":
+        buttons.append(("Отменить запись", "cancel_prompt"))
+    buttons.extend([("Назад", "back_appointments"), ("В меню", "menu")])
+    await show_screen(
+        message,
+        state,
+        Dialog.appointment_detail,
+        appointment_details_text(item),
+        buttons,
+    )
+
+
+async def cancellation_prompt(
+    message: Message, state: FSMContext, item: Appointment
+) -> None:
+    await show_screen(
+        message,
+        state,
+        Dialog.cancel_confirmation,
+        f"Подтвердите отмену записи.\n\n{appointment_text(item)}",
+        [
+            ("Да, отменить запись", "cancel"),
+            ("Назад", "back_appointment"),
+            ("В меню", "menu"),
+        ],
+    )
+
+
+async def cancel_appointment(
+    message: Message,
+    state: FSMContext,
+    api: ApiClient,
+    user_id: int,
+    item: Appointment,
+) -> None:
+    try:
+        cancelled = await api.cancel(user_id, item.id)
+        if (
+            cancelled.id != item.id
+            or cancelled.status != "CANCELLED"
+            or cancelled.cancelled_at is None
+        ):
+            raise ApiError("SERVICE_UNAVAILABLE")
+    except ApiError as error:
+        if error.code in {"NOT_FOUND", "INVALID_INPUT"}:
+            await state.update_data(selected_appointment=None)
+            await show_screen(
+                message,
+                state,
+                Dialog.appointments,
+                "Запись недоступна для отмены. Обновите свои записи.",
+                [
+                    ("Мои записи", "appointments"),
+                    ("История", "history"),
+                    ("В меню", "menu"),
+                ],
+            )
+        elif error.code == "SERVICE_UNAVAILABLE":
+            await show_screen(
+                message,
+                state,
+                Dialog.cancel_confirmation,
+                "Результат отмены пока неизвестен. Проверьте свои записи.",
+                [
+                    ("Повторить отмену", "cancel"),
+                    ("Мои записи", "appointments"),
+                    ("В меню", "menu"),
+                ],
+            )
+        else:
+            raise
+        return
+    await state.update_data(selected_appointment=cancelled)
+    await show_screen(
+        message,
+        state,
+        Dialog.appointment_detail,
+        f"Запись отменена.\n\n{appointment_details_text(cancelled)}",
+        [
+            ("Мои записи", "appointments"),
+            ("История", "history"),
+            ("В меню", "menu"),
+        ],
     )
 
 
@@ -289,10 +411,34 @@ async def handle_selection(
     match name:
         case "menu":
             await menu(message, state)
+        case "abort_booking":
+            await menu(message, state, "Диалог записи прерван.")
         case "book":
             await services(message, state, api, user_id)
         case "appointments":
             await appointments(message, state, api, user_id)
+        case "history":
+            await appointments(message, state, api, user_id, "history")
+        case "back_appointments":
+            await appointments(
+                message, state, api, user_id, data["appointment_scope"]
+            )
+        case "appointment":
+            await appointment_details(
+                message, state, data["appointments"][int(index)]
+            )
+        case "back_appointment":
+            await appointment_details(
+                message, state, data["selected_appointment"]
+            )
+        case "cancel_prompt":
+            await cancellation_prompt(
+                message, state, data["selected_appointment"]
+            )
+        case "cancel":
+            await cancel_appointment(
+                message, state, api, user_id, data["selected_appointment"]
+            )
         case "service":
             await specialists(
                 message, state, api, user_id, data["services"][int(index)]

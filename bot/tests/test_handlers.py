@@ -33,7 +33,7 @@ def test_menu_state_and_private_sender() -> None:
         assert "устарела" in chat.telegram.answers[-1].text
         await chat.click(7002, "Мои записи")
         assert "Будущих записей нет" in chat.last(7002).text
-        api.appointments.assert_awaited_once_with(7002)
+        api.appointments.assert_awaited_once_with(7002, "future")
         await chat.click(7001, "В меню")
         assert "Выберите действие" in chat.last(7001).text
         assert len(chat.telegram.answers) == 6

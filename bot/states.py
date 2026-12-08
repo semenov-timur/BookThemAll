@@ -18,6 +18,8 @@ class Dialog(StatesGroup):
     slot = State()
     confirmation = State()
     appointments = State()
+    appointment_detail = State()
+    cancel_confirmation = State()
 
 
 type Button = tuple[str, str]
