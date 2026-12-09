@@ -1,6 +1,7 @@
 package ru.bookthemall.backend.persistence;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -9,12 +10,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -36,6 +40,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
+import ru.bookthemall.backend.application.BookingService;
 import tools.jackson.databind.json.JsonMapper;
 
 @SpringBootTest(properties = "bookthemall.service-token=synthetic-postgres-test")
@@ -49,12 +54,37 @@ class PostgresApiTests {
     properties.add("spring.datasource.url", () -> System.getenv("BOOKTHEMALL_TEST_DB_URL"));
   }
 
+  private static final Instant BASE_NOW = Instant.parse("2030-01-15T06:00:00Z");
+
+  static final class ScenarioClock extends Clock {
+    private final AtomicReference<Instant> now = new AtomicReference<>(BASE_NOW);
+
+    void set(Instant instant) {
+      now.set(instant);
+    }
+
+    @Override
+    public Instant instant() {
+      return now.get();
+    }
+
+    @Override
+    public ZoneId getZone() {
+      return ZoneOffset.UTC;
+    }
+
+    @Override
+    public Clock withZone(ZoneId zone) {
+      return Clock.fixed(instant(), zone);
+    }
+  }
+
   @TestConfiguration
   static class FixedClock {
     @Bean
     @Primary
-    Clock scenarioClock() {
-      return Clock.fixed(Instant.parse("2030-01-15T06:00:00Z"), ZoneOffset.UTC);
+    ScenarioClock scenarioClock() {
+      return new ScenarioClock();
     }
   }
 
@@ -62,10 +92,13 @@ class PostgresApiTests {
   @Autowired JdbcTemplate jdbc;
   @Autowired JsonMapper json;
   @Autowired PlatformTransactionManager manager;
+  @Autowired ScenarioClock clock;
+  @Autowired BookingService booking;
   private boolean seeded;
 
   @BeforeEach
   void seed() {
+    clock.set(BASE_NOW);
     new TransactionTemplate(manager).executeWithoutResult(transaction -> {
       assertEquals(0, count("SELECT count(*) FROM users WHERE id BETWEEN 82001 AND 82003 OR telegram_id BETWEEN 92001 AND 92004"));
       jdbc.update("INSERT INTO users (id,telegram_id) VALUES (82001,92001),(82002,92002),(82003,92003)");
@@ -195,6 +228,150 @@ class PostgresApiTests {
     assertEquals("IDEMPOTENCY_CONFLICT", json.readTree(refused.getResponse().getContentAsString()).get("code").asString());
     assertEquals(2, fixtureAppointments());
     System.out.println("POSTGRES registration=one user, different parameters=201/409 IDEMPOTENCY_CONFLICT");
+  }
+
+  @Test
+  void s4SameTimeAtAnotherSpecialist() throws Exception {
+    var before = snapshot();
+    mvc.perform(confirm(92002, 82001, 82001, "10:30", "s4-a"))
+        .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("SLOT_TAKEN"));
+    assertEquals(before, snapshot());
+    mvc.perform(confirm(92002, 82002, 82001, "10:30", "s4-b"))
+        .andExpect(status().isCreated()).andExpect(jsonPath("$.specialistId").value(82002));
+    assertEquals(2, fixtureAppointments());
+    assertEquals(1, count("SELECT count(*) FROM appointments WHERE specialist_id=82002"
+        + " AND client_id=82002 AND starts_at='2030-01-15 10:30+03'"));
+    System.out.println("POSTGRES S4: A 409 unchanged; B 201, rows=2");
+  }
+
+  @Test
+  void s6CancellationRetainsFirstTimeAndReleasesSlots() throws Exception {
+    MvcResult first = mvc.perform(auth(post("/api/v1/appointments/82001/cancel"), 92001))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("CANCELLED"))
+        .andExpect(jsonPath("$.cancelledAt").value("2030-01-15T09:00:00+03:00")).andReturn();
+    clock.set(BASE_NOW.plusSeconds(300));
+    MvcResult repeated = mvc.perform(auth(post("/api/v1/appointments/82001/cancel"), 92001))
+        .andExpect(status().isOk()).andReturn();
+    assertEquals(json.readTree(first.getResponse().getContentAsString()),
+        json.readTree(repeated.getResponse().getContentAsString()));
+    assertStarts(92002, "10:00", "10:30", "11:00", "11:30");
+    assertEquals(1, fixtureAppointments());
+    assertEquals(1, count("SELECT count(*) FROM appointments WHERE id=82001"
+        + " AND status='CANCELLED' AND cancelled_at='2030-01-15 09:00+03'"
+        + " AND starts_at='2030-01-15 10:30+03' AND ends_at='2030-01-15 11:00+03'"));
+    System.out.println("POSTGRES S6: cancel 09:00, repeat 09:05 same; four slots, rows=1");
+  }
+
+  @Test
+  void s12SameKeyDifferentStartFails() throws Exception {
+    MvcResult first = mvc.perform(confirm(92002, 82001, 82001, "11:00", "s12"))
+        .andExpect(status().isCreated()).andReturn();
+    var confirmed = snapshot();
+    mvc.perform(confirm(92002, 82001, 82001, "11:00", "s12"))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(id(first)));
+    assertEquals(confirmed, snapshot());
+    mvc.perform(confirm(92002, 82001, 82001, "11:30", "s12"))
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.code").value("IDEMPOTENCY_CONFLICT"));
+    assertEquals(confirmed, snapshot());
+    assertEquals(2, fixtureAppointments());
+    System.out.println("POSTGRES S12.1: 201/200/409, same ID, snapshot unchanged");
+  }
+
+  @Test
+  void s12RepeatAfterCancellation() throws Exception {
+    long appointment = id(mvc.perform(confirm(92002, 82001, 82001, "11:00", "s12-cancel"))
+        .andExpect(status().isCreated()).andReturn());
+    mvc.perform(auth(post("/api/v1/appointments/{id}/cancel", appointment), 92002))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("CANCELLED"));
+    var cancelled = snapshot();
+    mvc.perform(confirm(92002, 82001, 82001, "11:00", "s12-cancel"))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(appointment))
+        .andExpect(jsonPath("$.status").value("CANCELLED"));
+    assertEquals(cancelled, snapshot());
+    assertEquals(2, fixtureAppointments());
+    System.out.println("POSTGRES S12.2: 201/200/200, same ID CANCELLED");
+  }
+
+  @Test
+  void s14OverlapAndAdjacentIntervals() throws Exception {
+    var before = snapshot();
+    mvc.perform(confirm(92002, 82001, 82002, "10:00", "s14-overlap"))
+        .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("SLOT_TAKEN"));
+    assertEquals(before, snapshot());
+    mvc.perform(confirm(92002, 82001, 82001, "10:00", "s14-adjacent"))
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.endAt").value("2030-01-15T10:30:00+03:00"));
+    assertEquals(2, fixtureAppointments());
+    assertEquals(1, count("SELECT count(*) FROM appointments WHERE client_id=82002"
+        + " AND starts_at='2030-01-15 10:00+03' AND ends_at='2030-01-15 10:30+03'"));
+    System.out.println("POSTGRES S14.1/2: 409 unchanged, adjacent 201, rows=2");
+  }
+
+  @Test
+  void s15RebookReleasedInterval() throws Exception {
+    mvc.perform(auth(post("/api/v1/appointments/82001/cancel"), 92001))
+        .andExpect(status().isOk());
+    long appointment = id(mvc.perform(confirm(92002, 82001, 82001, "10:30", "s15"))
+        .andExpect(status().isCreated()).andReturn());
+    mvc.perform(auth(get("/api/v1/appointments/me").param("scope", "history"), 92001))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))
+        .andExpect(jsonPath("$[0].id").value(82001));
+    mvc.perform(auth(get("/api/v1/appointments/me"), 92002))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))
+        .andExpect(jsonPath("$[0].id").value(appointment));
+    assertEquals(2, fixtureAppointments());
+    assertEquals(1, count("SELECT count(*) FROM appointments WHERE specialist_id=82001"
+        + " AND status='CONFIRMED' AND starts_at='2030-01-15 10:30+03'"));
+    System.out.println("POSTGRES S15: P1 cancelled, P2 confirmed at 10:30, history isolated");
+  }
+
+  @Test
+  void s16SequentialStaleSelectionRefreshes() throws Exception {
+    assertStarts(92002, "10:00", "11:00", "11:30");
+    assertStarts(92003, "10:00", "11:00", "11:30");
+    mvc.perform(confirm(92002, 82001, 82001, "11:00", "s16-first"))
+        .andExpect(status().isCreated());
+    var confirmed = snapshot();
+    mvc.perform(confirm(92003, 82001, 82001, "11:00", "s16-stale"))
+        .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("SLOT_TAKEN"));
+    assertEquals(confirmed, snapshot());
+    assertStarts(92003, "10:00", "11:30");
+    assertEquals(2, fixtureAppointments());
+    System.out.println("POSTGRES S16.1: both see 11:00; 201/409, refreshed 10:00,11:30");
+  }
+
+  @Test
+  void s17RollbackAfterInsertBeforeCommit() throws Exception {
+    var before = snapshot();
+    class InjectedFailure extends RuntimeException {}
+    assertThrows(InjectedFailure.class, () ->
+        new TransactionTemplate(manager).executeWithoutResult(transaction -> {
+          booking.createAppointment(82002, 82001, 82001,
+              Instant.parse("2030-01-15T08:00:00Z"), "s17-failure");
+          assertEquals(2, fixtureAppointments());
+          assertEquals(1, count("SELECT count(*) FROM appointments WHERE request_key='s17-failure'"));
+          throw new InjectedFailure();
+        }));
+    assertEquals(before, snapshot());
+    assertEquals(0, count("SELECT count(*) FROM appointments WHERE request_key='s17-failure'"));
+    assertStarts(92002, "10:00", "11:00", "11:30");
+    System.out.println("POSTGRES S17: inserted row visible in tx; injected failure, rollback,"
+        + " unchanged snapshot, 11:00 free");
+  }
+
+  private List<Map<String, Object>> snapshot() {
+    return jdbc.queryForList("SELECT * FROM appointments"
+        + " WHERE client_id IN (82001,82002,82003) ORDER BY id");
+  }
+
+  private void assertStarts(long telegram, String... times) throws Exception {
+    MvcResult result = mvc.perform(slots(telegram, 82001, 82001, "2030-01-15"))
+        .andExpect(status().isOk()).andReturn();
+    var starts = json.readTree(result.getResponse().getContentAsString()).get("slots")
+        .valueStream().map(row -> row.get("startAt").asString()).toList();
+    assertEquals(List.of(times).stream()
+        .map(time -> "2030-01-15T" + time + ":00+03:00").toList(), starts);
   }
 
   private List<MvcResult> parallel(Callable<MvcResult> first, Callable<MvcResult> second) throws Exception {

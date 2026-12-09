@@ -6,6 +6,7 @@
 
 import argparse
 import asyncio
+import json
 import os
 import queue
 import re
@@ -16,6 +17,8 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
 
 import aiohttp
@@ -247,6 +250,38 @@ async def bot_cases(base_url: str) -> None:
         assert (await api.health()).status == "UP"
 
         chat = harness(api)
+        await chat.start(CLIENT2)
+        await chat.click(CLIENT2, "Записаться")
+        await chat.click(CLIENT2, "Тест 60 · 60 мин")
+        await chat.click(CLIENT2, "Тест А")
+        await chat.click(CLIENT2, "15.01.2030")
+        assert chat.data_for(CLIENT2, "15.01.2030 11:00–12:00")
+        assert (
+            len(
+                (
+                    await api.slots(
+                        CLIENT2,
+                        83002,
+                        83001,
+                        CLOCK.astimezone(ZoneInfo("Europe/Moscow")).date(),
+                    )
+                ).slots
+            )
+            == 1
+        )
+        await chat.click(CLIENT2, "В меню")
+        await chat.click(CLIENT2, "Записаться")
+        await chat.click(CLIENT2, "Тест 30 · 30 мин")
+        await chat.click(CLIENT2, "Тест Б")
+        await chat.click(CLIENT2, "19.01.2030")
+        assert "Свободного времени нет" in chat.last(CLIENT2).text
+        assert chat.data_for(CLIENT2, "Другая дата")
+        assert chat.data_for(CLIENT2, "Другой специалист")
+        assert_count(1)
+        print("S2/S10.5: U60 в 11:00; день 19.01 у Б пуст, P1 сохранена.")
+        await chat.dispatcher.storage.close()
+
+        chat = harness(api)
         first = await prepare(chat, CLIENT2)
         second = await prepare(chat, CLIENT3, 60, "Б", "10:00–11:00")
         assert_count(1)
@@ -326,16 +361,103 @@ async def bot_cases(base_url: str) -> None:
         await restarted.dispatcher.storage.close()
 
 
+def http_request(
+    base_url: str,
+    path: str,
+    user: int,
+    *,
+    method: str = "GET",
+    body: dict[str, int | str] | None = None,
+    key: str | None = None,
+) -> tuple[int, object]:
+    headers = {
+        "Authorization": f"Bearer {TOKEN}",
+        "X-Telegram-User-Id": str(user),
+        "Connection": "close",
+    }
+    if body is not None:
+        headers["Content-Type"] = "application/json"
+    if key is not None:
+        headers["Idempotency-Key"] = key
+    request = Request(
+        f"{base_url}/api/v1/{path}",
+        method=method,
+        headers=headers,
+        data=json.dumps(body).encode() if body is not None else None,
+    )
+    try:
+        response = urlopen(request, timeout=12)
+    except HTTPError as error:
+        response = error
+    with response:
+        return response.status, json.load(response)
+
+
+def restart_case() -> None:
+    body = {
+        "specialistId": 83001,
+        "serviceId": 83001,
+        "startAt": "2030-01-15T11:00:00+03:00",
+    }
+    process, base_url = start_backend()
+    try:
+        # Успешный HTTP-ответ искусственно отброшен после фиксации.
+        status, _ = http_request(
+            base_url,
+            "appointments",
+            CLIENT2,
+            method="POST",
+            body=body,
+            key="s18-lost",
+        )
+        assert status == 201
+        assert_count(2)
+        status, visible = http_request(base_url, "appointments/me", CLIENT2)
+        assert (
+            status == 200 and isinstance(visible, list) and len(visible) == 1
+        )
+        before = sql(
+            "SELECT id,status,request_key FROM appointments ORDER BY id"
+        )
+        print("S18.1: 201 отброшен, список владельца содержит P2; строки=2")
+        stop_backend(process)
+        process, base_url = start_backend()
+        assert (
+            sql("SELECT id,status,request_key FROM appointments ORDER BY id")
+            == before
+        )
+        status, visible_after = http_request(
+            base_url, "appointments/me", CLIENT2
+        )
+        assert status == 200 and visible_after == visible
+        status, repeated = http_request(
+            base_url,
+            "appointments",
+            CLIENT2,
+            method="POST",
+            body=body,
+            key="s18-lost",
+        )
+        assert status == 200 and repeated == visible[0]
+        assert_count(2)
+        print("S18.1: JAR перезапущен, P2 сохранена, повтор 200, прежний ID")
+    finally:
+        stop_backend(process)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("scenario", choices=["bot"])
-    parser.parse_args()
+    parser.add_argument("scenario", choices=["bot", "restart"])
+    scenario = parser.parse_args().scenario
     with fixture():
-        process, base_url = start_backend()
-        try:
-            asyncio.run(bot_cases(base_url))
-        finally:
-            stop_backend(process)
+        if scenario == "restart":
+            restart_case()
+        else:
+            process, base_url = start_backend()
+            try:
+                asyncio.run(bot_cases(base_url))
+            finally:
+                stop_backend(process)
 
 
 if __name__ == "__main__":

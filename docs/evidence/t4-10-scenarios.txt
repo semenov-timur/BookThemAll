@@ -1,0 +1,62 @@
+T4.10 — повтор контрольного набора и расширение проверок PostgreSQL
+Дата 2026-12-21, базовый коммит ee996b7 с изменениями T4.10.
+Среда macOS arm64, Temurin 17.0.20.1, Maven 3.10.3, Spring Boot 4.2.0,
+PostgreSQL 17.11, Python 3.14.7, pytest 9.2.0, aiogram 3.34.0.
+
+В backend/ с JDK 17, MAVEN_USER_HOME=$PWD/.local/maven,
+BOOKTHEMALL_TEST_DB_URL=jdbc:postgresql://127.0.0.1:55433/bookthemall_test
+и учётными данными локального примера:
+./mvnw -o -B -ntp -Dmaven.repo.local="$MAVEN_USER_HOME/repository" clean verify
+
+Фактические строки:
+POSTGRES registration=one user, different parameters=201/409 IDEMPOTENCY_CONFLICT
+POSTGRES S14.1/2: 409 unchanged, adjacent 201, rows=2
+POSTGRES lifecycle S2→S3→view→cancel→search: 201,200,409,409,404,200; P1 confirmed, P2 cancelled; rows=2
+POSTGRES S16.1: both see 11:00; 201/409, refreshed 10:00,11:30
+POSTGRES S16.3: 200/201, identical ID, rows=2
+POSTGRES S17: inserted row visible in tx; injected failure, rollback, unchanged snapshot, 11:00 free
+POSTGRES S15: P1 cancelled, P2 confirmed at 10:30, history isolated
+POSTGRES S4: A 409 unchanged; B 201, rows=2
+POSTGRES S12.1: 201/200/409, same ID, snapshot unchanged
+POSTGRES S12.2: 201/200/200, same ID CANCELLED
+POSTGRES S6: cancel 09:00, repeat 09:05 same; four slots, rows=1
+POSTGRES S7: 201/409, rows=2, owner=winner, P1 confirmed
+MIGRATIONS first=0 repeat=0
+ORM validated=6 ddl-auto=validate migrations=2
+[INFO] Tests run: 94, Failures: 0, Errors: 0, Skipped: 2
+[INFO] BUILD SUCCESS
+
+В корне:
+prototype/.venv/bin/python -m pytest -q prototype/tests
+34 passed
+bot/.venv/bin/python -m pytest -q bot/tests
+29 passed
+prototype/.venv/bin/ruff check prototype
+All checks passed!
+bot/.venv/bin/ruff check bot docs/testing/network_scenarios.py
+All checks passed!
+openapi_spec_validator docs/api/openapi.yaml
+docs/api/openapi.yaml: OK
+107 фактических тел прежних HTTP-тестов, 13 именованных примеров.
+49/49 нормализованных трассировок SCENARIO совпали с T3.7.
+
+bot/.venv/bin/python -m docs.testing.network_scenarios bot
+S2/S10.5: U60 в 11:00; день 19.01 у Б пуст, P1 сохранена.
+S13.2: два независимых выбора, две записи с верными владельцами.
+S13.3: чужая кнопка отклонена; одна новая запись у C2.
+S16.2: SLOT_TAKEN, обновлены начала 10:00 и 11:30.
+S18.2: ответ отброшен после commit, прежний ключ, один ID;
+перезапуск FSM, старая кнопка отклонена, P2 сохранена.
+Тестовая фикстура удалена.
+
+bot/.venv/bin/python -m docs.testing.network_scenarios restart
+S18.1: 201 отброшен, список владельца содержит P2; строки=2
+S18.1: JAR перезапущен, P2 сохранена, повтор 200, прежний ID
+Тестовая фикстура удалена.
+
+Сопоставление по checks всех 40 строк cases.json:
+Python 23 обязательных, Java 23 обязательных, HTTP 21, PostgreSQL 14,
+бот 6, реальный Telegram 4 ожидают выполнения. S8 и S19 — опция,
+поэтому 2 пропуска JUnit закономерны. Матрица по отдельным уровням
+сохранена в docs/testing/results.md, суммарное число по уровням
+не используется как показатель количества уникальных тестов.
