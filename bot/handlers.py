@@ -45,15 +45,22 @@ async def menu(
 
 
 async def services(
-    message: Message, state: FSMContext, api: ApiClient, user_id: int
+    message: Message,
+    state: FSMContext,
+    api: ApiClient,
+    user_id: int,
+    notice: str = "",
 ) -> None:
     items = await api.services(user_id)
+    text = "Выберите услугу." if items else "Пока нет доступных услуг."
+    if notice:
+        text = f"{notice}\n{text}"
     await state.set_data({"services": items})
     await show_screen(
         message,
         state,
         Dialog.service,
-        "Выберите услугу." if items else "Пока нет доступных услуг.",
+        text,
         [
             (f"{item.name} · {item.duration_minutes} мин", f"service:{i}")
             for i, item in enumerate(items)
@@ -68,10 +75,25 @@ async def specialists(
     api: ApiClient,
     user_id: int,
     service: Service,
+    notice: str = "",
 ) -> None:
-    items = await api.specialists(user_id, service.id)
+    try:
+        items = await api.specialists(user_id, service.id)
+    except ApiError as error:
+        if error.code != "INVALID_INPUT":
+            raise
+        await services(
+            message,
+            state,
+            api,
+            user_id,
+            notice="Услуга больше недоступна. Выберите другую.",
+        )
+        return
     await state.set_data({"service": service, "specialists": items})
     text = "Выберите специалиста." if items else "Нет доступных специалистов."
+    if notice:
+        text = f"{notice}\n{text}"
     await show_screen(
         message,
         state,
@@ -120,7 +142,20 @@ async def slots(
     day: date,
     notice: str = "",
 ) -> None:
-    available = await api.slots(user_id, service.id, specialist.id, day)
+    try:
+        available = await api.slots(user_id, service.id, specialist.id, day)
+    except ApiError as error:
+        if error.code != "INVALID_INPUT":
+            raise
+        await specialists(
+            message,
+            state,
+            api,
+            user_id,
+            service,
+            notice="Выбор больше недоступен. Обновлён список специалистов.",
+        )
+        return
     await state.set_data(
         {
             "service": service,
@@ -349,16 +384,52 @@ async def confirm(
         )
     except ApiError as error:
         if error.code == "SLOT_TAKEN":
-            await slots(
-                message,
-                state,
-                api,
-                user_id,
-                service,
-                specialist,
-                data["day"],
-                notice="Это время уже занято.",
-            )
+            try:
+                await slots(
+                    message,
+                    state,
+                    api,
+                    user_id,
+                    service,
+                    specialist,
+                    data["day"],
+                    notice="Это время уже занято.",
+                )
+            except ApiError:
+                await state.set_data(
+                    {
+                        "service": service,
+                        "specialist": specialist,
+                        "day": data["day"],
+                    }
+                )
+                await show_screen(
+                    message,
+                    state,
+                    Dialog.slot,
+                    "Это время уже занято. Не удалось обновить интервалы.",
+                    [
+                        ("Обновить время", "back_slots"),
+                        ("Другая дата", "back_days"),
+                        ("В меню", "menu"),
+                    ],
+                )
+        elif error.code == "INVALID_INPUT":
+            try:
+                await specialists(
+                    message,
+                    state,
+                    api,
+                    user_id,
+                    service,
+                    notice="Подтверждение отклонено. Обновите выбор.",
+                )
+            except ApiError:
+                await menu(
+                    message,
+                    state,
+                    "Подтверждение отклонено. Начните выбор заново.",
+                )
         elif error.code == "SERVICE_UNAVAILABLE":
             await state.update_data(confirmation_unknown=True)
             await show_screen(

@@ -136,10 +136,17 @@ def test_errors_are_safe(status: int, body: object, expected: str) -> None:
     asyncio.run(exercise())
 
 
-def test_transport_failure() -> None:
+@pytest.mark.parametrize(
+    "error",
+    [
+        TimeoutError("fake-secret"),
+        aiohttp.ClientConnectionError("fake-secret"),
+    ],
+)
+def test_transport_failure(error: Exception) -> None:
     async def exercise() -> None:
         session = Mock(spec=aiohttp.ClientSession)
-        session.request.side_effect = TimeoutError("fake-secret")
+        session.request.side_effect = error
         client = ApiClient(session, "http://example.test", "fake-secret")
         with pytest.raises(ApiError) as failure:
             await client.services(7001)
