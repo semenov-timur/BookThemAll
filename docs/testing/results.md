@@ -292,3 +292,30 @@
 | T4.8 / S13.3, S16.3, S18 | test_foreign_confirmation_is_never_forwarded, test_parallel_repeat_and_restart_reject_old_buttons, test_transport_failure | Чужая и старая кнопки не отправляют POST, одновременный повтор один POST; тайм-аут и сетевой сбой безопасны | 29 тестов пройдены | Пройдено |
 | T4.8 / S13.2, S13.3, S16.2, S18.2 | `bot/.venv/bin/python -m docs.testing.network_scenarios bot`, реальный API, независимые начальные состояния | Две разные записи владельцев; подмена отклонена; конфликт обновляет варианты; потеря после commit, прежний ключ и ID | Все 4 случая пройдены, состояния подтверждены SQL, фикстура удалена | Пройдено |
 | T4.8 / внешний Telegram | getMe и проверка webhook, отдельная база для разрешённых чатов | Получить тестовый профиль и выполнить диалоги | API отвечает; ожидание регистрации тестовых личных чатов | Не завершено |
+
+## Методика и указатель испытаний (T4.9)
+
+Дата 2026-12-21. Сверена версия `2d53108`. Источники ожидаемых результатов — [base.json](../../scenarios/base.json), [cases.json](../../scenarios/cases.json) и правила R1–R8. Для каждого прогона запись содержит версию (коммит или Git blob), дату, среду и ссылку на доказательство в заголовке подраздела, а также ID, действия, ожидание, фактический результат и статус в соответствующей строке. Предыдущие протоколы сохранены для прослеживаемости.
+
+Уровни учитываются отдельно: процедурные функции Python, прикладной слой Java в памяти, HTTP-контроллеры, транзакции PostgreSQL, обработчики aiogram с синтетическими Update и реальный Telegram. Сценарий с несколькими уровнями имеет независимые результаты. Статусы «Пройдено», «Не пройдено», «Не запускалось» и «Вне текущего объёма» относятся к конкретной проверке. Опциональные S8/S19 не входят в обязательную версию. Штатные ответы 400/401/404/409, имитация потери ответа и намеренный сбой транзакции учитываются как тестовые условия с проверкой состояния данных. Фактические дефекты фиксируются отдельно от этих условий.
+
+Перед независимым случаем восстанавливается тестовая фикстура. В последовательных шагах состояние сохраняется между действиями. Для сравнения общего набора фиксируются коды, доступность или ID записей и полный снимок; для HTTP дополнительно проверяются схема и статус; для PostgreSQL — состояние после завершения независимых транзакций. Для обработчиков бота в синтетическом транспорте проверяются исходящие сообщения, действия и ответы callback query. Реальный Telegram подтверждается только фактическим взаимодействием разрешённых личных чатов.
+
+Текущий указатель постоянных методов и сетевых испытаний:
+
+| Уровень и ID | Метод или команда | Протокол доказательства |
+|---|---|---|
+| Python, обязательный общий набор S1–S6, S9–S12, S14–S15 | `prototype/tests/test_booking.py::test_common_case`, 23 параметра; дополнительные тесты в том же модуле и `test_demo.py::test_demo_is_reproducible` | [T2.10](../evidence/t2-10-python.txt), [T3.7](../evidence/t3-7-comparison.txt) |
+| Java в памяти, общий набор S1–S6, S9–S12, S14–S15 | `SharedScenarioTests.commonCase`, 23 обязательных параметра, 2 опциональных пропуска; `BookingApplicationServiceTests` | [T3.5](../evidence/t3-5-shared-scenarios.txt), [T3.7](../evidence/t3-7-comparison.txt) |
+| HTTP, последовательные S1–S6, S9, S11, S12, S13.1, S16.1 | `HttpApiScenarioTests.sequentialHttpCase`; `HttpApiBoundaryTests` для формы, валидации и отказов | [T3.6](../evidence/t3-6-api.txt) |
+| HTTP в памяти, S7, S16.3 | `HttpApiScenarioTests.parallelHttpCommandsInMemory` | [T3.6](../evidence/t3-6-api.txt) |
+| PostgreSQL, S14.3 | `PostgresMigrationTests.migrationAndDatabaseConstraints` | [T4.2](../evidence/t4-2-migrations.txt) |
+| PostgreSQL/API, S2, S3, владелец, отмена, повтор | `PostgresApiTests.s2s3ViewCancelAndSearchAgain` | [T4.4](../evidence/t4-4-postgres-api.txt) |
+| PostgreSQL/API, S7, S16.3 | `PostgresApiTests.s7IndependentTransactionsLeaveOneBooking`, `sameKeyReturnsSamePersistedId` | [T4.4](../evidence/t4-4-postgres-api.txt) |
+| PostgreSQL/API, S18.1 | Сетевой запуск JAR и повтор после перезапуска, 11 запросов | [T4.4](../evidence/t4-4-postgres-api.txt) |
+| Бот, S2, S10.5, S16.1, S12.1 | `test_booking.py::test_booking_path_and_calendar`, `test_empty_day_back_and_specialist_change`, `test_busy_time_refreshes_same_date_and_specialist`, `test_unknown_confirmation_can_replay_same_key` | [T4.6](../evidence/t4-6-booking-dialog.txt) |
+| Бот и API/БД, S5, S6, S15 | `test_appointments.py::test_own_details_confirmation_and_history`, `test_cancel_rejection_offers_own_list`; отдельный сетевой диалог, независимый SQL | [T4.7](../evidence/t4-7-cancel-dialog.txt) |
+| Бот, S13.2, S13.3, S16.2, S18.2 | `docs.testing.network_scenarios bot` → `bot_cases` с реальными API и БД; `test_resilience.py` | [T4.8](../evidence/t4-8-resilience.txt) |
+| Реальный Telegram, S3.1, S6, S15, S16.2 | Выделенный бот, личные чаты, контроль серверного результата и БД | Открыто до фактического испытания |
+
+Параметризованные методы сопоставляются с ID по имени параметра в pytest/JUnit и строкам фактических трассировок. Итоговая матрица T4.10 учитывает каждую из 40 строк cases.json и каждый предписанный уровень независимо.
