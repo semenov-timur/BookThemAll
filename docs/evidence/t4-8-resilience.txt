@@ -38,3 +38,29 @@ getMe успешен, webhook не настроен. Тестовые рекви
 игнорируемом .env. Создан выделенный проект bookthemall-telegram-test.
 Проверка реального чата требует действий двух тестовых пользователей
 и учитывается по фактическим результатам отдельно.
+
+
+Дополнение 2026-12-21: получены реальные Update из двух зарегистрированных
+личных чатов. Профили в журнале обезличены как C1/C2. Обоим показаны
+четыре варианта 22.12.2026 (10:00, 10:30, 11:00, 11:30), оба
+перешли к подтверждению. Наблюдался повтор /start C1 с возвратом в
+меню и повторным выбором. Реальный вывод:
+Authorized enrollment C1; count=1
+C1 message handled; state=Dialog:menu
+C1 callback answered; state=Dialog:service
+C1 callback answered; state=Dialog:specialist
+C1 callback answered; state=Dialog:day
+C1 slots 2026-12-22: 10:00,10:30,11:00,11:30
+C1 callback answered; state=Dialog:slot
+C1 callback answered; state=Dialog:confirmation
+Authorized enrollment C2; count=2
+C2 message handled; state=Dialog:menu
+C2 callback answered; state=Dialog:service
+C2 callback answered; state=Dialog:specialist
+C2 callback answered; state=Dialog:day
+C2 slots 2026-12-22: 10:00,10:30,11:00,11:30
+C2 callback answered; state=Dialog:slot
+C2 callback answered; state=Dialog:confirmation
+
+Реальный внешний интерфейс подтверждён, продолжение с созданием,
+конфликтом и отменой учитывается в T4.12.
