@@ -645,13 +645,94 @@ def race_cases(base_url: str) -> None:
     )
 
 
+async def lifecycle_case() -> None:
+    process, base_url = start_backend()
+    try:
+        async with aiohttp.ClientSession(
+            timeout=aiohttp.ClientTimeout(total=10)
+        ) as session:
+            api = ApiClient(session, base_url, TOKEN)
+            chat = harness(api)
+            first = await prepare(chat, CLIENT2)
+            second = await prepare(chat, CLIENT3)
+            assert_count(1)
+            await chat.callback(CLIENT2, first)
+            assert "Запись подтверждена" in chat.last(CLIENT2).text
+            await chat.click(CLIENT2, "Мои записи")
+            rows = await api.appointments(CLIENT2)
+            assert len(rows) == 1
+            saved = rows[0]
+            assert f"Запись №{saved.id}" in chat.last(CLIENT2).text
+            assert_count(2)
+            await chat.callback(CLIENT3, second)
+            assert "Это время уже занято" in chat.last(CLIENT3).text
+            assert chat.data_for(CLIENT3, "15.01.2030 11:30–12:00")
+            assert_count(2)
+            print("Диалог: C2 подтвердил P2; C3 получил SLOT_TAKEN.")
+            before = sql(
+                "SELECT row_to_json(a) FROM appointments a ORDER BY id"
+            )
+            stop_backend(process)
+            process, base_url = start_backend()
+            assert (
+                sql("SELECT row_to_json(a) FROM appointments a ORDER BY id")
+                == before
+            )
+            api = ApiClient(session, base_url, TOKEN)
+            chat.api = api
+            assert await api.appointments(CLIENT2) == [saved]
+            await chat.start(CLIENT2)
+            await chat.click(CLIENT2, "Мои записи")
+            assert f"Запись №{saved.id}" in chat.last(CLIENT2).text
+            print("Перезапуск JAR: снимок БД и запись P2 совпали.")
+            await chat.click(CLIENT2, f"Запись №{saved.id}")
+            await chat.click(CLIENT2, "Отменить запись")
+            assert_count(2)
+            await chat.click(CLIENT2, "Да, отменить запись")
+            assert "Запись отменена." in chat.last(CLIENT2).text
+            await chat.click(CLIENT2, "Мои записи")
+            assert "Будущих записей нет" in chat.last(CLIENT2).text
+            await chat.click(CLIENT2, "История")
+            assert f"Запись №{saved.id}" in chat.last(CLIENT2).text
+            history = await api.appointments(CLIENT2, "history")
+            assert len(history) == 1 and history[0].status == "CANCELLED"
+            assert history[0].id == saved.id
+            await chat.click(CLIENT3, "Другая дата")
+            await chat.click(CLIENT3, "15.01.2030")
+            assert chat.data_for(CLIENT3, "15.01.2030 11:00–11:30")
+            assert (
+                sql("SELECT status FROM appointments WHERE id=83001")
+                == "CONFIRMED"
+            )
+            assert (
+                sql(
+                    "SELECT count(*) FROM appointments "
+                    "WHERE status='CANCELLED'"
+                )
+                == "1"
+            )
+            assert_count(2)
+            assert not await api.appointments(CLIENT3)
+            print(
+                "Отмена: P2 CANCELLED в истории; для C3 11:00 снова доступно."
+            )
+            print(f"Отвечено callback query: {len(chat.telegram.answers)}.")
+            await chat.dispatcher.storage.close()
+    finally:
+        stop_backend(process)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("scenario", choices=["bot", "restart", "race"])
+    parser.add_argument(
+        "scenario", choices=["bot", "restart", "race", "lifecycle"]
+    )
     scenario = parser.parse_args().scenario
     with fixture():
         if scenario == "restart":
             restart_case()
+        elif scenario == "lifecycle":
+            asyncio.run(lifecycle_case())
         else:
             process, base_url = start_backend()
             try:

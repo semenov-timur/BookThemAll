@@ -1,0 +1,96 @@
+T4.12 — сквозная запись, конфликт, перезапуск и отмена
+Дата 2026-12-21, базовая версия ce79c07 + сетевой lifecycle, внешняя
+проверка T4.8 подтверждена дополнением 8627f25.
+Среда: Python 3.14.7, aiogram 3.34.0, Java JAR, PostgreSQL 17.11.
+
+Часть 1. Синтетический транспорт Telegram, реальное Java API и
+bookthemall_test, изолированная фикстура.
+Ожидание: P1 10:30–11:00, C2 и C3 видят 11:00. C2 подтверждает P2,
+C3 получает конфликт, в БД две строки. При остановке и повторном
+старте JAR с той же базой снимок и идентификатор P2 сохраняются.
+После просмотра и явной отмены P2 CANCELLED остаётся в истории,
+для C3 начало 11:00 вновь доступно.
+
+Команда из корня:
+bot/.venv/bin/python -m docs.testing.network_scenarios lifecycle
+
+Фактический вывод:
+Диалог: C2 подтвердил P2; C3 получил SLOT_TAKEN.
+Перезапуск JAR: снимок БД и запись P2 совпали.
+Отмена: P2 CANCELLED в истории; для C3 11:00 снова доступно.
+Отвечено callback query: 21.
+Тестовая фикстура удалена.
+
+Часть 2. Реальный Telegram, отдельная тестовая PostgreSQL
+bookthemall_telegram_test (порт 55435). Подготовлен синтетический
+каталог «Тест 30», «Тест 60», «Тест А», «Тест Б» и рабочие интервалы
+22.12.2026 10:00–12:00 MSK. Начальное состояние записей пустое.
+Два разрешённых пользователя зарегистрированы тестовой командой /start,
+в отчёте обозначены C1/C2. Секреты и реальные идентификаторы исключены.
+Ожидание: оба выбирают 10:00–10:30; C1 подтверждает и просматривает,
+C2 получает конфликт и обновлённые интервалы; перезапуск Java с
+сохранением тома, повтор просмотра и отмена C1, освобождение времени.
+
+Фактические обезличенные события реального Telegram (начало):
+Authorized enrollment C1; count=1
+Authorized enrollment C2; count=2
+C1 slots 2026-12-22: 10:00,10:30,11:00,11:30
+C1 callback answered; state=Dialog:confirmation
+C2 slots 2026-12-22: 10:00,10:30,11:00,11:30
+C2 callback answered; state=Dialog:confirmation
+C1 create CONFIRMED interval 10:00–10:30
+C1 callback answered; state=Dialog:menu
+C1 view future: count=1 CONFIRMED
+C1 callback answered; state=Dialog:appointments
+C2 create refused: SLOT_TAKEN
+C2 slots 2026-12-22: 10:30,11:00,11:30
+C2 callback answered; state=Dialog:slot
+
+Отдельное чтение psql в bookthemall_telegram_test до и после
+перезапуска JAR с сохранённым томом:
+CONFIRMED|1
+2026-12-22 10:00:00|2026-12-22 10:30:00
+5ea2d382df5402ca092fda4d66f5cdea
+Backend restarted; rows before=1, after=1
+CONFIRMED|1
+2026-12-22 10:00:00|2026-12-22 10:30:00
+5ea2d382df5402ca092fda4d66f5cdea
+Полные снимки совпали (cmp); MD5 агрегата всех полей записи одинаков.
+
+После перезапуска и повторных действий в реальных чатах:
+C1 callback answered; state=Dialog:menu
+C1 view future: count=1 CONFIRMED
+C1 callback answered; state=Dialog:appointments
+C1 callback answered; state=Dialog:appointment_detail
+C1 callback answered; state=Dialog:cancel_confirmation
+C1 cancel: CANCELLED, cancelledAt saved=True
+C1 callback answered; state=Dialog:appointment_detail
+C1 view history: count=1 CANCELLED
+C1 callback answered; state=Dialog:appointments
+C2 callback answered; state=Dialog:menu
+C2 callback answered; state=Dialog:service
+C2 callback answered; state=Dialog:specialist
+C2 callback answered; state=Dialog:day
+C2 slots 2026-12-22: 10:00,10:30,11:00,11:30
+C2 callback answered; state=Dialog:slot
+C2 callback answered; state=Dialog:confirmation
+C2 create CONFIRMED interval 10:00–10:30
+C2 callback answered; state=Dialog:menu
+C2 view future: count=1 CONFIRMED
+C2 callback answered; state=Dialog:appointments
+
+Новый независимый SQL: статусы и количество, затем число строк,
+различных владельцев и различных интервалов, затем границы каждой
+строки и число пар действующих пересекающихся записей:
+CANCELLED|1
+CONFIRMED|1
+2|2|1
+2026-12-22 10:00:00|2026-12-22 10:30:00
+2026-12-22 10:00:00|2026-12-22 10:30:00
+0
+
+Автор подтвердил результаты в обоих чатах. Две записи на одинаковое
+время принадлежат разным клиентам, первая CANCELLED, вторая CONFIRMED.
+Сервер и тестовый polling остановлены, выделенный том сохранён.
+Реальные Telegram ID, секреты и имена владельцев в протокол не включены.
+Для приложения Г запрошены обезличенные снимки реальных сообщений.
