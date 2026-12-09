@@ -235,3 +235,13 @@ bot/.venv/bin/python -m docs.testing.network_scenarios bot
 ```
 
 Испытание использует синтетические Telegram Update с реальным Java API и отдельной PostgreSQL, включая независимые выборы, попытку чужого подтверждения, устаревший выбор, потерю ответа после фиксации и повтор команды. На T4.8 пройдены 29 тестов бота и сетевые S13.2, S13.3, S16.2, S18.2. Реальный Telegram требует отдельного разрешённого чата; ход внешнего испытания учитывается в [протоколе T4.8](docs/evidence/t4-8-resilience.txt).
+
+
+Для независимого испытания конкуренции и сохранности данных на той же тестовой БД используются команды:
+
+```sh
+bot/.venv/bin/python -m docs.testing.network_scenarios race
+bot/.venv/bin/python -m docs.testing.network_scenarios restart
+```
+
+В S7 оба клиента получили одинаковую доступность до барьера, независимые HTTP-соединения дали HTTP 201 и HTTP 409 SLOT_TAKEN, новое SQL-чтение подтвердило одну новую запись и отсутствие пересечений. Проверены прямой отказ PostgreSQL S14.3 с SQLSTATE 23P01, последовательный конфликт S16.1 и пара повторов S16.3. [Протокол T4.11](docs/evidence/t4-11-network-race.txt), [иллюстрация фактического вывода S7](docs/diagrams/s7-network-result.png).

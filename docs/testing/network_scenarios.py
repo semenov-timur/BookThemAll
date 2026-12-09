@@ -14,6 +14,7 @@ import subprocess
 import threading
 import time
 from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
@@ -36,32 +37,33 @@ CLIENT3 = 93003
 CLOCK = datetime(2030, 1, 14, 21, 30, tzinfo=UTC)
 
 
+def sql_command(query: str) -> list[str]:
+    return [
+        "docker",
+        "compose",
+        "--env-file",
+        ".env.example",
+        "-p",
+        "bookthemall-test",
+        "exec",
+        "-T",
+        "db",
+        "psql",
+        "-U",
+        "bookthemall",
+        "-d",
+        DATABASE,
+        "-v",
+        "ON_ERROR_STOP=1",
+        "-Atc",
+        query,
+    ]
+
+
 def sql(query: str) -> str:
-    result = subprocess.check_output(
-        [
-            "docker",
-            "compose",
-            "--env-file",
-            ".env.example",
-            "-p",
-            "bookthemall-test",
-            "exec",
-            "-T",
-            "db",
-            "psql",
-            "-U",
-            "bookthemall",
-            "-d",
-            DATABASE,
-            "-v",
-            "ON_ERROR_STOP=1",
-            "-Atc",
-            query,
-        ],
-        cwd=ROOT,
-        text=True,
-    )
-    return result.strip()
+    return subprocess.check_output(
+        sql_command(query), cwd=ROOT, text=True
+    ).strip()
 
 
 def start_backend() -> tuple[subprocess.Popen[str], str]:
@@ -445,9 +447,207 @@ def restart_case() -> None:
         stop_backend(process)
 
 
+def body_for(start: str, service: int = 83001) -> dict[str, int | str]:
+    return {
+        "specialistId": 83001,
+        "serviceId": service,
+        "startAt": f"2030-01-15T{start}:00+03:00",
+    }
+
+
+def slot_starts(base_url: str, user: int) -> list[str]:
+    status, data = http_request(
+        base_url,
+        "slots?specialistId=83001&serviceId=83001&date=2030-01-15",
+        user,
+    )
+    assert status == 200 and isinstance(data, dict)
+    return [row["startAt"][11:16] for row in data["slots"]]
+
+
+def two_requests(
+    base_url: str,
+    users: tuple[int, int],
+    keys: tuple[str, str],
+) -> list[tuple[int, object]]:
+    barrier = threading.Barrier(2, timeout=10)
+
+    def one(user: int, key: str) -> tuple[int, object]:
+        barrier.wait()
+        return http_request(
+            base_url,
+            "appointments",
+            user,
+            method="POST",
+            body=body_for("11:00"),
+            key=key,
+        )
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        jobs = [pool.submit(one, user, key) for user, key in zip(users, keys)]
+        return [job.result(timeout=20) for job in jobs]
+
+
+def assert_no_overlap() -> None:
+    assert (
+        sql("""
+        SELECT count(*) FROM appointments a JOIN appointments b
+        ON a.id<b.id AND a.specialist_id=b.specialist_id
+        AND a.status='CONFIRMED' AND b.status='CONFIRMED'
+        AND tstzrange(a.starts_at,a.ends_at,'[)')
+            && tstzrange(b.starts_at,b.ends_at,'[)')
+    """)
+        == "0"
+    )
+
+
+def race_cases(base_url: str) -> None:
+    expected = ["10:00", "11:00", "11:30"]
+    for label, user in (("C2", CLIENT2), ("C3", CLIENT3)):
+        starts = slot_starts(base_url, user)
+        assert starts == expected
+        print(f"S7 {label} до барьера: {', '.join(starts)}")
+    print("S7: два потока, два HTTP-соединения, барьер, разные ключи.")
+    results = two_requests(base_url, (CLIENT2, CLIENT3), ("s7-c2", "s7-c3"))
+    assert sorted(status for status, _ in results) == [201, 409]
+    winner = next(i for i, (status, _) in enumerate(results) if status == 201)
+    for i, (status, data) in enumerate(results):
+        assert isinstance(data, dict)
+        label = f"C{i + 2}"
+        if status == 201:
+            assert data["status"] == "CONFIRMED"
+            assert data["startAt"] == "2030-01-15T11:00:00+03:00"
+            print(f"S7 {label} HTTP 201 CONFIRMED 11:00–11:30")
+        else:
+            assert data["code"] == "SLOT_TAKEN"
+            print(f"S7 {label} HTTP 409 SLOT_TAKEN")
+    assert_count(2)
+    winner_id = 83002 + winner
+    assert sql(
+        "SELECT client_id FROM appointments WHERE id<>83001 "
+        "AND status='CONFIRMED'"
+    ) == str(winner_id)
+    assert sql("SELECT status FROM appointments WHERE id=83001") == "CONFIRMED"
+    assert (
+        sql(
+            "SELECT count(*) FROM appointments WHERE status='CONFIRMED' "
+            "AND specialist_id=83001 AND starts_at='2030-01-15 11:00+03'"
+        )
+        == "1"
+    )
+    assert_no_overlap()
+    print(f"S7 SQL: P1 CONFIRMED, P2 CONFIRMED владелец C{winner + 2};")
+    print("S7 SQL: всего строк=2, на 11:00=1, пересечений=0.")
+    reset_bookings()
+
+    before = sql("SELECT row_to_json(a) FROM appointments a ORDER BY id")
+    status, data = http_request(
+        base_url,
+        "appointments",
+        CLIENT2,
+        method="POST",
+        body=body_for("10:00", 83002),
+        key="s14-overlap",
+    )
+    assert (
+        status == 409
+        and isinstance(data, dict)
+        and data["code"] == "SLOT_TAKEN"
+    )
+    assert (
+        sql("SELECT row_to_json(a) FROM appointments a ORDER BY id") == before
+    )
+    status, data = http_request(
+        base_url,
+        "appointments",
+        CLIENT2,
+        method="POST",
+        body=body_for("10:00"),
+        key="s14-adjacent",
+    )
+    assert status == 201 and isinstance(data, dict)
+    assert data["endAt"] == "2030-01-15T10:30:00+03:00"
+    assert_count(2)
+    assert_no_overlap()
+    print("S14.1/2: пересечение 409, снимок неизменен; соседний 201.")
+    reset_bookings()
+    before = sql("SELECT row_to_json(a) FROM appointments a ORDER BY id")
+    query = """
+        INSERT INTO appointments (client_id,specialist_id,service_id,
+            starts_at,ends_at,status,created_at,request_key)
+        VALUES (83002,83001,83002,'2030-01-15 10:00+03','2030-01-15 11:00+03',
+                'CONFIRMED','2026-12-20 08:00+03','s14-direct')
+    """
+    rejected = subprocess.run(
+        sql_command(query)[:-2] + ["-v", "VERBOSITY=verbose", "-Atc", query],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert rejected.returncode != 0
+    assert "23P01" in rejected.stderr
+    assert "appointments_no_overlap" in rejected.stderr
+    assert (
+        sql("SELECT row_to_json(a) FROM appointments a ORDER BY id") == before
+    )
+    print(
+        "S14.3: прямой INSERT отклонён, 23P01 appointments_no_overlap; "
+        "P1 сохранена."
+    )
+
+    for user in (CLIENT2, CLIENT3):
+        assert slot_starts(base_url, user) == expected
+    status, _ = http_request(
+        base_url,
+        "appointments",
+        CLIENT2,
+        method="POST",
+        body=body_for("11:00"),
+        key="s16-first",
+    )
+    assert status == 201
+    before = sql("SELECT row_to_json(a) FROM appointments a ORDER BY id")
+    status, data = http_request(
+        base_url,
+        "appointments",
+        CLIENT3,
+        method="POST",
+        body=body_for("11:00"),
+        key="s16-stale",
+    )
+    assert (
+        status == 409
+        and isinstance(data, dict)
+        and data["code"] == "SLOT_TAKEN"
+    )
+    assert (
+        sql("SELECT row_to_json(a) FROM appointments a ORDER BY id") == before
+    )
+    assert slot_starts(base_url, CLIENT3) == ["10:00", "11:30"]
+    assert_count(2)
+    print("S16.1: 201/409; новый список 10:00, 11:30; строки=2.")
+    reset_bookings()
+
+    results = two_requests(
+        base_url, (CLIENT2, CLIENT2), ("s16-same", "s16-same")
+    )
+    assert sorted(status for status, _ in results) == [200, 201]
+    assert results[0][1] == results[1][1]
+    assert_count(2)
+    assert (
+        sql("SELECT count(*) FROM appointments WHERE request_key='s16-same'")
+        == "1"
+    )
+    assert_no_overlap()
+    print(
+        "S16.3: 201/200 с одинаковым ID, ключ один, строки=2, пересечений=0."
+    )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("scenario", choices=["bot", "restart"])
+    parser.add_argument("scenario", choices=["bot", "restart", "race"])
     scenario = parser.parse_args().scenario
     with fixture():
         if scenario == "restart":
@@ -455,7 +655,10 @@ def main() -> None:
         else:
             process, base_url = start_backend()
             try:
-                asyncio.run(bot_cases(base_url))
+                if scenario == "race":
+                    race_cases(base_url)
+                else:
+                    asyncio.run(bot_cases(base_url))
             finally:
                 stop_backend(process)
 
