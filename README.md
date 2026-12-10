@@ -257,3 +257,39 @@ bot/.venv/bin/python -m docs.testing.network_scenarios lifecycle
 
 
 21.12.2026 вручную пройдена также реальная цепочка в двух личных чатах Telegram на отдельном проекте Compose `bookthemall-telegram-test`. После подтверждения первого клиента второй получил SLOT_TAKEN. Сервер перезапущен с сохранённым томом, полный снимок записи совпал. После отмены первый клиент увидел запись в истории, второй занял освобождённое время. Итоговое SQL-чтение подтвердило две строки, два владельца, один интервал и ноль активных пересечений. Тестовый polling и Java-сервер остановлены, испытательная PostgreSQL сохранена. Секреты хранятся в локальном игнорируемом `.env`.
+
+
+## Оценка качества кода
+
+Для измерения покрытия добавлена закреплённая версия Coverage.py 7.18.0 в оба тестовых окружения. Установите актуальные `requirements-dev.txt` (см. команды создания окружений выше). Модули измеряются отдельно, конфигурация [.coveragerc](.coveragerc) включает ветви и дочерний запуск консольной демонстрации, исключает тесты и зависимости.
+
+Из корня проекта проверены команды:
+
+```sh
+bot/.venv/bin/ruff check --isolated --select E,F,I --line-length 79 --target-version py314 prototype bot docs/api/dialog_mock.py docs/testing/network_scenarios.py
+bot/.venv/bin/ruff check --isolated --select B,UP --target-version py314 prototype bot docs/api/dialog_mock.py docs/testing/network_scenarios.py
+
+export BOOKTHEMALL_QUALITY_ROOT="$PWD" COVERAGE_RCFILE="$PWD/.coveragerc"
+for quality_module in prototype bot; do
+  mkdir -p "$quality_module/.local/quality"
+  export COVERAGE_FILE="$PWD/$quality_module/.local/quality/.coverage"
+  "$quality_module/.venv/bin/python" -m coverage erase
+  "$quality_module/.venv/bin/python" -m coverage run -m pytest -q "$quality_module/tests"
+  "$quality_module/.venv/bin/python" -m coverage combine
+  "$quality_module/.venv/bin/python" -m coverage report --include="*/$quality_module/*" -m
+  "$quality_module/.venv/bin/python" -m coverage json --include="*/$quality_module/*" -o "$quality_module/.local/quality/coverage.json"
+  "$quality_module/.venv/bin/python" -m coverage html --include="*/$quality_module/*" -d "$quality_module/.local/quality/html"
+done
+```
+
+HTML-отчёты сохраняются в `prototype/.local/quality/html/index.html` и `bot/.local/quality/html/index.html`. Для Java с запущенной тестовой PostgreSQL и параметрами JDK 17/Maven из раздела сборки выполнены online и offline прогоны (offline доступен после первой загрузки плагинов):
+
+```sh
+# В backend/ с BOOKTHEMALL_TEST_DB_URL, POSTGRES_USER и POSTGRES_PASSWORD тестовой базы
+./mvnw -Pquality -B -ntp -Dmaven.repo.local="$MAVEN_USER_HOME/repository" clean verify
+./mvnw -o -Pquality -B -ntp -Dmaven.repo.local="$MAVEN_USER_HOME/repository" clean verify
+```
+
+Профиль `quality` включает JaCoCo 0.8.16 и Checkstyle 12.3.1 с конфигурацией Google Checks. Локальные отчёты — `backend/target/site/jacoco/index.html`, `backend/target/site/jacoco/jacoco.xml` и `backend/target/checkstyle-result.xml`. Предупреждения Checkstyle регистрируются без остановки сборки, покрытие измеряется без фиксированного проходного порога.
+
+На T4.14 выполнены 34 теста прототипа, 29 тестов бота и 92 Java-теста с двумя опциональными пропусками. Основной набор Ruff не выявил замечаний в 22 файлах, дополнительный дал два замечания в тестах. Checkstyle зафиксировал 206 предупреждений. Покрытие операторов прототипа — 96,95 %, бота — 92,88 %, строк Java — 88,01 %. Раздельные показатели ветвей, данные по компонентам и интерпретация приведены в [доказательстве T4.14](docs/evidence/t4-14-quality.txt).

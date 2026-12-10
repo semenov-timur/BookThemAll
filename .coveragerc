@@ -1,0 +1,11 @@
+[run]
+branch = True
+parallel = True
+patch =
+    subprocess
+source_dirs =
+    ${BOOKTHEMALL_QUALITY_ROOT}/prototype
+    ${BOOKTHEMALL_QUALITY_ROOT}/bot
+omit =
+    */tests/*
+    */.venv/*

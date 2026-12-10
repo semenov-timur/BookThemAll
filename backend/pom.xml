@@ -77,4 +77,66 @@
 		</plugins>
 	</build>
 
+	<profiles>
+		<profile>
+			<id>quality</id>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.jacoco</groupId>
+						<artifactId>jacoco-maven-plugin</artifactId>
+						<version>0.8.16</version>
+						<executions>
+							<execution>
+								<id>coverage-agent</id>
+								<goals>
+									<goal>prepare-agent</goal>
+								</goals>
+							</execution>
+							<execution>
+								<id>coverage-report</id>
+								<phase>verify</phase>
+								<goals>
+									<goal>report</goal>
+								</goals>
+							</execution>
+						</executions>
+					</plugin>
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-checkstyle-plugin</artifactId>
+						<version>3.6.0</version>
+						<dependencies>
+							<dependency>
+								<groupId>com.puppycrawl.tools</groupId>
+								<artifactId>checkstyle</artifactId>
+								<version>12.3.1</version>
+							</dependency>
+						</dependencies>
+						<configuration>
+							<configLocation>google_checks.xml</configLocation>
+							<includeTestSourceDirectory>true</includeTestSourceDirectory>
+							<includeResources>false</includeResources>
+							<includeTestResources>false</includeTestResources>
+							<excludeGeneratedSources>true</excludeGeneratedSources>
+							<violationSeverity>warning</violationSeverity>
+							<failOnViolation>false</failOnViolation>
+							<consoleOutput>false</consoleOutput>
+							<outputFileFormat>xml</outputFileFormat>
+						</configuration>
+						<executions>
+							<execution>
+								<id>style-report</id>
+								<phase>verify</phase>
+								<goals>
+									<goal>check</goal>
+								</goals>
+							</execution>
+						</executions>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+	</profiles>
+
 </project>

@@ -1,0 +1,135 @@
+T4.14 — статический анализ и измерение покрытия
+Дата: 21.12.2026. Базовая версия bd7dca9, изменения T4.14:
+.coveragerc, закрепление Coverage.py 7.18.0 и Maven-профиль quality.
+Java/Python прикладной код не изменён.
+Среда: macOS arm64, Python 3.14.7, pytest 9.2.0, Ruff 0.17.8,
+Coverage.py 7.18.0, Temurin 17.0.20.1, Maven 3.10.3, Spring Boot 4.2.0,
+Checkstyle 12.3.1 (maven-checkstyle-plugin 3.6.0), JaCoCo 0.8.16,
+PostgreSQL 17.11 в выделенной базе bookthemall_test (55433).
+
+Методика:
+1. Ruff с явной конфигурацией, 22 файла прототипа, бота, их тестов,
+   docs/api/dialog_mock.py и docs/testing/network_scenarios.py.
+2. Coverage.py: source_dirs prototype и bot, исключены tests и .venv,
+   включены ветви, patch=subprocess, объединены параллельные файлы.
+   Отчёты отфильтрованы по каждому модулю. Запуск реального Telegram
+   и отдельного JAR не инструментировался Coverage.py.
+3. Checkstyle: google_checks.xml, основной и тестовый Java-код,
+   generated-sources и ресурсы исключены, стандартные правила и
+   предупреждения, пользовательские подавления не заданы.
+   Профиль собирает замечания без условия failOnViolation.
+4. JaCoCo: prepare-agent перед тестами и report на verify,
+   все классы основного кода; без порога покрытия и пользовательских
+   исключений. СУБД реальная, интеграционные тесты выполнены.
+
+Ruff (из корня):
+bot/.venv/bin/ruff check --isolated --select E,F,I --line-length 79 --target-version py314 prototype bot docs/api/dialog_mock.py docs/testing/network_scenarios.py
+22 файла, exit=0, 0 замечаний.
+bot/.venv/bin/ruff check --isolated --select B,UP --target-version py314 prototype bot docs/api/dialog_mock.py docs/testing/network_scenarios.py
+bot/tests/telegram.py:43 UP043 — Unnecessary default type arguments
+docs/testing/network_scenarios.py:487 B905 — `zip()` without an explicit `strict=` parameter
+Итого предупреждений дополнительного набора: 2, exit=1.
+
+Coverage.py (из корня, для quality_module=prototype и bot):
+export BOOKTHEMALL_QUALITY_ROOT="$PWD" COVERAGE_RCFILE="$PWD/.coveragerc"
+for quality_module in prototype bot; do
+  mkdir -p "$quality_module/.local/quality"
+  export COVERAGE_FILE="$PWD/$quality_module/.local/quality/.coverage"
+  "$quality_module/.venv/bin/python" -m coverage erase
+  "$quality_module/.venv/bin/python" -m coverage run -m pytest -q "$quality_module/tests"
+  "$quality_module/.venv/bin/python" -m coverage combine
+  "$quality_module/.venv/bin/python" -m coverage report --include="*/$quality_module/*" -m
+  "$quality_module/.venv/bin/python" -m coverage json --include="*/$quality_module/*" -o "$quality_module/.local/quality/coverage.json"
+  "$quality_module/.venv/bin/python" -m coverage html --include="*/$quality_module/*" -d "$quality_module/.local/quality/html"
+done
+
+Фактические данные JSON (выполнено/всего, две независимые меры):
+prototype: 34 passed
+prototype/booking.py: statements 114/114; branches 48/48; combined 100.00%
+prototype/main.py: statements 77/83; branches 11/16; combined 88.89%
+  missing lines: [26, 63, 64, 87, 88, 107]
+Итого prototype: statements 191/197 (96.95%); branches 59/64 (92.19%); combined 95.79%
+bot: 29 passed
+bot/__init__.py: statements 0/0; branches 0/0; combined 100.00%
+bot/__main__.py: statements 0/3; branches 0/2; combined 0.00%
+  missing lines: [1, 3, 4]
+bot/api.py: statements 74/74; branches 7/8; combined 98.78%
+bot/config.py: statements 28/29; branches 5/6; combined 94.29%
+  missing lines: [20]
+bot/handlers.py: statements 183/194; branches 62/68; combined 93.51%
+  missing lines: [84, 150, 158, 326, 354, 427, 428, 447, 448, 607, 608]
+bot/keyboards.py: statements 3/3; branches 0/0; combined 100.00%
+bot/main.py: statements 17/27; branches 0/0; combined 62.96%
+  missing lines: [33, 34, 35, 36, 37, 42, 48, 49, 50, 58]
+bot/states.py: statements 34/35; branches 5/6; combined 95.12%
+  missing lines: [53]
+Итого bot: statements 339/365 (92.88%); branches 79/90 (87.78%); combined 91.87%
+
+Дочерние процессы prototype: Combined 2 files, skipped 1 (повтор).
+HTML: prototype/.local/quality/html/index.html и bot/.local/quality/html/index.html.
+Повтор команд дал те же числители и знаменатели.
+
+Java (backend/; JAVA_HOME JDK17, MAVEN_USER_HOME=$PWD/.local/maven,
+BOOKTHEMALL_TEST_DB_URL, POSTGRES_USER, POSTGRES_PASSWORD согласно
+локальному тестовому примеру):
+./mvnw -Pquality -B -ntp -Dmaven.repo.local="$MAVEN_USER_HOME/repository" clean verify
+./mvnw -o -Pquality -B -ntp -Dmaven.repo.local="$MAVEN_USER_HOME/repository" clean verify
+Результат обоих прогонов: Tests run: 94, Failures: 0, Errors: 0, Skipped: 2.
+92 пройдены, 2 опциональных сценария пропущены. BUILD SUCCESS.
+JaCoCo: Analyzed bundle BookThemAll Backend with 51 classes.
+Checkstyle: You have 206 Checkstyle violations, все warning.
+
+Checkstyle 12.3.1 main: 43 файлов, с замечаниями 38, всего 132 warning.
+  MissingJavadocMethodCheck: 71
+  MissingJavadocTypeCheck: 36
+  TextBlockGoogleStyleFormattingCheck: 14
+  LineLengthCheck: 11
+Checkstyle 12.3.1 test: 12 файлов, с замечаниями 9, всего 74 warning.
+  LineLengthCheck: 42
+  TextBlockGoogleStyleFormattingCheck: 16
+  CustomImportOrderCheck: 9
+  LeftCurlyCheck#LeftCurlyEol: 2
+  OneStatementPerLineCheck: 2
+  VariableDeclarationUsageDistanceCheck: 2
+  EmptyLineSeparatorCheck: 1
+Отчёт: backend/target/checkstyle-result.xml; правила: backend/target/checkstyle-checker.xml.
+
+JaCoCo XML, выполнено/всего:
+BookThemAll Backend INSTRUCTION 2843/3253 (87.40%); BRANCH 223/286 (77.97%); LINE 477/542 (88.01%); METHOD 175/184 (95.11%); CLASS 50/51 (98.04%)
+ru/bookthemall/backend/web INSTRUCTION 649/653 (99.39%); BRANCH 40/44 (90.91%); LINE 111/113 (98.23%); METHOD 45/45 (100.00%); CLASS 14/14 (100.00%)
+ru/bookthemall/backend/errors INSTRUCTION 30/30 (100.00%); LINE 12/12 (100.00%); METHOD 6/6 (100.00%); CLASS 5/5 (100.00%)
+ru/bookthemall/backend/ports INSTRUCTION 51/51 (100.00%); LINE 11/11 (100.00%); METHOD 8/8 (100.00%); CLASS 5/5 (100.00%)
+ru/bookthemall/backend INSTRUCTION 3/8 (37.50%); LINE 1/3 (33.33%); METHOD 1/2 (50.00%); CLASS 1/1 (100.00%)
+ru/bookthemall/backend/persistence INSTRUCTION 444/464 (95.69%); BRANCH 42/50 (84.00%); LINE 71/75 (94.67%); METHOD 28/28 (100.00%); CLASS 1/1 (100.00%)
+ru/bookthemall/backend/application INSTRUCTION 824/825 (99.88%); BRANCH 56/66 (84.85%); LINE 137/138 (99.28%); METHOD 39/39 (100.00%); CLASS 8/8 (100.00%)
+ru/bookthemall/backend/domain INSTRUCTION 463/503 (92.05%); BRANCH 73/96 (76.04%); LINE 65/73 (89.04%); METHOD 19/19 (100.00%); CLASS 8/8 (100.00%)
+ru/bookthemall/backend/persistence/postgres INSTRUCTION 379/719 (52.71%); BRANCH 12/30 (40.00%); LINE 69/117 (58.97%); METHOD 29/37 (78.38%); CLASS 8/9 (88.89%)
+Отчёт: backend/target/site/jacoco/jacoco.xml, index.html.
+DemoDataInitializer: 0/41 строк, 0/12 ветвей (проверялся отдельно T4.3).
+PostgresBookingRepository: 62/69 строк, 12/18 ветвей.
+BookingApplicationService: 123/124 строки, 56/66 ветвей.
+
+
+Ручная сверка на bd7dca9:
+- BookingApplicationService: общая проверка compatibleService,
+  доменные TimeInterval и WorkInterval, интерфейсы портов и транзакции.
+- InMemoryBookingRepository / PostgresBookingRepository: раздельные
+  адаптеры одной модели; независимая реализация учебного прототипа
+  сохранена для сопоставления.
+- bot/handlers.py: выбор дат, представление данных, FSM; интервалы
+  поступают через ApiClient.slots. Создание и отмена — вызовы API.
+  Поиск импортов prototype/booking и прямых драйверов БД в bot/
+  не дал совпадений. ApiClient._request, show_screen и current_action
+  централизуют общие действия интерфейса.
+- ServiceAuthenticationInterceptor проверяет секрет перед установлением
+  клиента, ApiExceptionHandler преобразует предметные отказы и выводит
+  безопасный общий текст для неожиданных исключений. ApiClient
+  обрабатывает ошибки транспорта/валидации, не включает тело ответа
+  в исключение и не следует перенаправлениям с заголовком авторизации.
+- Проверены 155 отслеживаемых файлов относительно значений фактических
+  локальных BOT_TOKEN и BOT_SERVICE_TOKEN (без вывода значений).
+  Совпадений 0; .env игнорируется Git.
+
+Покрытие характеризует выполнение кода, а не полноту требований.
+Замечания стиля отделены от функциональных дефектов. Дополнительные
+результаты Ruff и Checkstyle подлежат оценке T4.15.
