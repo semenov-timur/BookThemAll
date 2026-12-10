@@ -1,0 +1,59 @@
+T5.R · 21.12.2026 · macOS arm64 · исходный коммит 8c83722
+Git blob demo.sh b8cfd0186ba318293cf62e76234cbef4bcca4889
+Git blob bot/handlers.py 48940dfbd8f794710d646a3bc7ac0abb706183bb
+
+Проверка из корня проекта
+python3 prototype/main.py
+Последняя строка после отмены: A/U60: 11:00
+prototype/.venv/bin/python -m pytest -q prototype/tests
+34 passed
+bot/.venv/bin/python -m pytest -q bot/tests
+31 passed (результат повторён с Coverage.py)
+bot/.venv/bin/ruff check --isolated --select E,F,I --line-length 79 --target-version py314 prototype bot
+All checks passed!
+
+Сервер с отдельным временным контейнером PostgreSQL 17.11.
+В backend/ настроены JDK 17, MAVEN_USER_HOME=$PWD/.local/maven,
+BOOKTHEMALL_TEST_DB_URL=jdbc:postgresql://127.0.0.1:55439/bookthemall_test
+и учётные данные только для этого контейнера.
+./mvnw -o -B -ntp -Dmaven.repo.local="$MAVEN_USER_HOME/repository" verify
+POSTGRES S14.1/2: 409 unchanged, adjacent 201, rows=2
+POSTGRES S16.1: both see 11:00; 201/409, refreshed 10:00,11:30
+POSTGRES S16.3: 200/201, identical ID, rows=2
+POSTGRES S17: inserted row visible in tx; injected failure, rollback, unchanged snapshot, 11:00 free
+POSTGRES S7: 201/409, rows=2, owner=winner, P1 confirmed
+[INFO] Tests run: 95, Failures: 0, Errors: 0, Skipped: 2
+[INFO] BUILD SUCCESS
+93 теста пройдены, пропущены две опциональные проверки переноса.
+Контейнер с временной файловой системой остановлен и удалён.
+
+Отдельная копия исходников backend, bot и сценариев с compose.yaml и
+demo.sh без пользовательского .env. Bash, Docker 29.9.2 и Compose.
+bash -n demo.sh
+./demo.sh (Enter без токена)
+curl -fsS http://127.0.0.1:18088/api/v1/health
+{"status":"UP"}
+export POSTGRES_DB=bookthemall_demo BACKEND_PROFILE=demo BACKEND_PORT=18088 POSTGRES_PORT=55438
+docker compose --env-file .env.practice -p bookthemall-practice --profile telegram run --build --rm -T --no-deps bot python - create < docs/testing/compose_smoke.py
+API UP; 2 услуги, 2 специалиста, 16→15 интервалов.
+CONFIRMED, повтор с прежним ID, запись в списке.
+./demo.sh stop
+./demo.sh (Enter без токена)
+docker compose --env-file .env.practice -p bookthemall-practice --profile telegram run --rm -T --no-deps bot python - restore < docs/testing/compose_smoke.py
+Запись и повтор с прежним ID после перезапуска.
+CANCELLED в истории, 16 свободных интервалов.
+./demo.sh stop
+Удалены только созданные в ходе проверки контейнеры, сеть и том
+bookthemall-practice_pgdata. Это отдельная очистка тестовой среды.
+Команда stop в инструкции сохраняет том. Внешний Telegram не запускался.
+
+Ветвь запуска с токеном проверена с синтетическим вводом и заменой
+команды up на docker compose config --quiet. Профиль telegram выбран,
+конфигурация валидна. Неверный формат отклонён до запуска. Файл
+.env.practice имеет права 600, переменной BOT_TOKEN в нём нет.
+
+Сверка материалов: 4 главы, 11 таблиц, 12 последовательных ссылок на
+рисунки, 10 проверенных PNG. Два фрагмента Python и ограничение SQL
+совпадают с исходниками. Все 20 ссылок библиографии привязаны к
+реестру, локальные ссылки проверены. Доступность внешних публикаций
+повторно не проверялась.

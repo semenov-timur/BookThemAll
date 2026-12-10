@@ -494,14 +494,13 @@ async def handle_selection(
             await appointments(
                 message, state, api, user_id, data["appointment_scope"]
             )
-        case "appointment":
-            await appointment_details(
-                message, state, data["appointments"][int(index)]
+        case "appointment" | "back_appointment":
+            item = (
+                data["appointments"][int(index)]
+                if index
+                else data["selected_appointment"]
             )
-        case "back_appointment":
-            await appointment_details(
-                message, state, data["selected_appointment"]
-            )
+            await appointment_details(message, state, item)
         case "cancel_prompt":
             await cancellation_prompt(
                 message, state, data["selected_appointment"]
@@ -510,29 +509,26 @@ async def handle_selection(
             await cancel_appointment(
                 message, state, api, user_id, data["selected_appointment"]
             )
-        case "service":
-            await specialists(
-                message, state, api, user_id, data["services"][int(index)]
+        case "service" | "back_specialists":
+            service = (
+                data["services"][int(index)] if index else data["service"]
             )
-        case "back_specialists":
-            await specialists(message, state, api, user_id, data["service"])
-        case "specialist":
+            await specialists(message, state, api, user_id, service)
+        case "specialist" | "back_days":
+            specialist = (
+                data["specialists"][int(index)]
+                if index
+                else data["specialist"]
+            )
             await days(
                 message,
                 state,
                 data["service"],
-                data["specialists"][int(index)],
+                specialist,
                 clock().astimezone(timezone).date(),
             )
-        case "back_days":
-            await days(
-                message,
-                state,
-                data["service"],
-                data["specialist"],
-                clock().astimezone(timezone).date(),
-            )
-        case "day":
+        case "day" | "back_slots":
+            day = data["dates"][int(index)] if index else data["day"]
             await slots(
                 message,
                 state,
@@ -540,17 +536,7 @@ async def handle_selection(
                 user_id,
                 data["service"],
                 data["specialist"],
-                data["dates"][int(index)],
-            )
-        case "back_slots":
-            await slots(
-                message,
-                state,
-                api,
-                user_id,
-                data["service"],
-                data["specialist"],
-                data["day"],
+                day,
             )
         case "slot":
             await confirmation(
