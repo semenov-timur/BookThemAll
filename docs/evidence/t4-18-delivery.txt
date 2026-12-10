@@ -1,0 +1,136 @@
+T4.18 — итоговая сверка технического комплекта четвёртого этапа
+Дата 2026-12-21, базовый коммит 5d2e7c4 (проверка развёртывания из e36511c).
+Исходный код сервиса совпадает с версией T4.17; меняются материалы отчёта,
+протокол, README, план и журнал. В начале git status clean, ветка main,
+166 отслеживаемых файлов, git remote не вывел ни одного имени.
+Проверка выполнена в текущем локальном репозитории BookThemAll.
+Среда macOS arm64, Python 3.14.7, pytest 9.2.0, Ruff 0.17.8,
+Temurin 17.0.20.1, Maven 3.10.3, Spring Boot 4.2.0,
+PostgreSQL 17.11 на выделенном проекте bookthemall-test (55433).
+
+1. Согласованность данных
+Метаданные получены из information_schema.columns, pg_constraint,
+pg_indexes и flyway_schema_history в bookthemall_test. Исходный снимок
+количеств users/specialists/services/specialist_services/
+work_intervals/appointments: 0/0/0/0/0/0.
+Сверка XML er-logical.drawio и er-physical.drawio с каталогом, JPA
+@Table/@Column (включая SpecialistServiceId) и миграциями V1/V2:
+6/6 таблиц, 26/26 столбцов (тип, длина, обязательность, identity),
+5/5 внешних ключей в обеих схемах по направлению ссылок,
+5 identity, единственное необязательное поле cancelled_at.
+Фактические 28 ограничений, 13 индексов шести таблиц (включая индексы
+PK, UQ, GiST и 4 самостоятельных прикладных).
+Миграции 1 и 2 success=true.
+appointments_pair_fk: FOREIGN KEY (specialist_id, service_id)
+  REFERENCES specialist_services(specialist_id, service_id)
+appointments_request_unique: UNIQUE (client_id, request_key)
+users_telegram_unique: UNIQUE (telegram_id)
+appointments_no_overlap: EXCLUDE USING gist (specialist_id WITH =,
+  tstzrange(starts_at, ends_at, '[)'::text) WITH &&)
+  WHERE ((status = 'CONFIRMED'::text))
+Проверены индексы appointments_client_start_idx,
+appointments_specialist_start_idx, specialist_services_service_idx,
+work_intervals_specialist_start_idx. Схема не изменялась после её
+исходного подтверждения T4.2, логическая и физическая модели согласованы.
+
+2. Контракт
+/tmp/bookthemall-openapi-venv/bin/python -m openapi_spec_validator docs/api/openapi.yaml
+docs/api/openapi.yaml: OK
+Сверка семи пар метод/путь из OpenAPI, аннотаций BookingController
+и вызовов ApiClient._request, включая составной путь отмены:
+GET /api/v1/services
+GET /api/v1/specialists
+GET /api/v1/slots
+POST /api/v1/appointments
+GET /api/v1/appointments/me
+POST /api/v1/appointments/{id}/cancel
+GET /api/v1/health
+7/7 совпали; health без служебной аутентификации, ответы 200/503.
+Повторный валидатор фактических тел и WWW-Authenticate из T3.6:
+разрешение локальных $ref, Draft202012Validator c FormatChecker.
+107/107 фактических тел Java-тестов соответствуют контракту, статусы:
+200:28, 201:8, 400:55, 401:9, 404:2, 409:4, 503:1.
+13 именованных примеров S2–S6/S12 совпали точно.
+Реакция health на готовность подтверждена отдельным Java-тестом T4.16.
+
+3. Сценарии и автоматизированные испытания
+Сверены все ID/уровни checks файла cases.json с таблицей T4.10:
+40 независимых случаев, 38 обязательных (R1–R8), S8/S19 вне объёма.
+Python: 23 обязательных/2 опциональных вне объёма;
+Java в памяти: 23/2; HTTP: 21; БД: 14/2; бот: 6; реальный Telegram: 4.
+Числа по уровням не складываются в число уникальных случаев.
+Протоколы T4.9–T4.17 подтверждают результаты; реальный Telegram испытан
+в двух личных чатах в T4.12, запуск контейнера повторён в T4.17.
+
+prototype/.venv/bin/python -m pytest -q prototype/tests
+34 passed
+bot/.venv/bin/python -m pytest -q bot/tests
+31 passed
+bot/.venv/bin/ruff check --isolated --select E,F,I,B,UP --line-length 79 --target-version py314 prototype bot docs/api/dialog_mock.py docs/testing/network_scenarios.py docs/testing/compose_smoke.py
+All checks passed!
+В backend/ с JDK17, Maven-кэшем проекта и тестовым URL/паролем из README:
+./mvnw -o -Pquality -B -ntp -Dmaven.repo.local="$MAVEN_USER_HOME/repository" clean verify
+POSTGRES S17: inserted row visible in tx; injected failure, rollback, unchanged snapshot, 11:00 free
+POSTGRES S7: 201/409, rows=2, owner=winner, P1 confirmed
+MIGRATIONS first=0 repeat=0
+CONSTRAINTS overlap=23P01 adjacent=OK other=OK duplicate=23505 pair=23503 status=23514 release=OK
+Tests run: 95, Failures: 0, Errors: 0, Skipped: 2
+You have 203 Checkstyle violations.
+BUILD SUCCESS
+93 JUnit пройдено. JaCoCo: 2851/3261 инструкций, 479/544 строк,
+225/288 ветвей (совпадение с измерением T4.16).
+В сумме отдельных наборов 34+31+93 = 158 пройденных автоматизированных
+тестов; два опциональных случая переноса пропущены.
+
+4. Итоговый повтор конкурентного сетевого испытания
+bot/.venv/bin/python -m docs.testing.network_scenarios race
+S7 C2 до барьера: 10:00, 11:00, 11:30
+S7 C3 до барьера: 10:00, 11:00, 11:30
+S7: два потока, два HTTP-соединения, барьер, разные ключи.
+S7 C2 HTTP 201 CONFIRMED 11:00–11:30
+S7 C3 HTTP 409 SLOT_TAKEN
+S7 SQL: P1 CONFIRMED, P2 CONFIRMED владелец C2;
+S7 SQL: всего строк=2, на 11:00=1, пересечений=0.
+S14.1/2: пересечение 409, снимок неизменен; соседний 201.
+S14.3: прямой INSERT отклонён, 23P01 appointments_no_overlap; P1 сохранена.
+S16.1: 201/409; новый список 10:00, 11:30; строки=2.
+S16.3: 201/200 с одинаковым ID, ключ один, строки=2, пересечений=0.
+Тестовая фикстура удалена.
+Независимое SQL-чтение после тестов:
+bookthemall_test|0|0|0|0|0|0
+Прежние четыре проекта BookThemAll и другой проект сохранили статус running.
+
+5. Комплект и материалы для проверки
+git archive --format=tar HEAD проверен по списку git ls-files:
+166 обычных файлов базового коммита, полное совпадение. Содержимое .env,
+.local, .venv, target, __pycache__, .pytest_cache, .ruff_cache,
+.DS_Store и локальных томов в комплект не включено. .env.example
+отслеживается. Локальные настройки, сборки и окружения пользователя
+сохранены. Проверка всех 166 файлов на совпадения со значениями локальных
+BOT_TOKEN/BOT_SERVICE_TOKEN и шаблоном Telegram-токена дала 0 совпадений.
+Фактическое авторство/история сохранены, удалённый репозиторий не настроен.
+Все относительные ссылки README разрешаются; инструкция запуска
+подтверждена независимым воспроизведением e36511c в T4.17.
+Состав репозитория проверен по архиву Git без включения игнорируемых
+временных файлов, а не по содержимому всего локального каталога.
+
+Иллюстрации: 10 пар .drawio/.png находятся в репозитории.
+Фактические размеры PNG:
+er-logical 2942x1916; er-physical 2786x1784;
+flow-availability 1905x2334; flow-cancel 1682x2076;
+flow-create 2163x2934; idef0-context 2512x1568;
+idef0-decomposition 4120x2450; s7-network-result 2673x1011;
+sequence-booking 2916x3159; uml-classes 6128x5316.
+Рисунки 1–10 подготовлены, соответствующие места и ссылки есть в тексте.
+Физическая ER-схема и иллюстрация S7 визуально проверены повторно,
+вставка и проверка читаемости итогового DOCX относятся к этапу 5.
+Рисунки 11–12 (два снимка Telegram) по поручению автора оставлены
+для ручной вставки, фактический результат подтверждён T4.12.
+В приложении Б имеется протокол реального диалога и место рисунка S7,
+в приложении Г — описание и места для снимков. § 4.7 завершён;
+фактические части АННОТАЦИЯ и ABSTRACT согласованы.
+Итоговая вёрстка, реквизиты, заключение, проверка библиографии и защита —
+следующий этап; факт представления руководителю не подтверждён.
+Ограничения базового объёма: одна организация, подготовленный каталог
+и график; перенос и интерфейсы администратора/специалиста не реализованы,
+длительная нагрузка и восстановление БД из резервной копии не исследованы.
