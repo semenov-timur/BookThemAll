@@ -1,0 +1,166 @@
+T4.17 — независимое воспроизведение запуска из новой рабочей копии
+Дата: 2026-12-21. Проверенная версия: e36511cb1f3ba0078d2a5a96ad094fe764833816
+(build(compose): обеспечен воспроизводимый запуск сервиса).
+Среда: macOS arm64, Docker 29.9.2, Compose v5.6.1, локальный Python
+3.14.7, контейнерные Temurin 17.0.21.1+2 и Python 3.14.7,
+PostgreSQL 17.11, Maven Wrapper 3.3.4, Maven 3.10.3.
+Временная локальная копия создана вне исходного каталога:
+git clone --no-local --no-hardlinks --single-branch --branch main \
+  <локальный репозиторий BookThemAll> <новый временный каталог>/BookThemAll
+git rev-parse HEAD
+e36511cb1f3ba0078d2a5a96ad094fe764833816
+git status --short --branch
+## main...origin/main
+git ls-files | wc -l
+165
+До подготовки окружения отсутствовали .env, backend/target,
+backend/.local, bot/.venv и prototype/.venv. Копия содержала только
+зафиксированные файлы; исходные локальные зависимости и данные не переносились.
+Origin клона — исходный локальный репозиторий; внешний адрес не использовался.
+
+Выделенные параметры:
+bookthemall-t417, POSTGRES_DB=bookthemall_demo, POSTGRES_PORT=55437,
+BACKEND_PORT=18087, BACKEND_PROFILE=demo, новый синтетический
+BOT_SERVICE_TOKEN. Первоначально проект и том с такой меткой отсутствовали.
+Порты прежних PostgreSQL 55432–55435 и другого проекта 8080 заняты.
+Для запуска использованы .env.example и новый локальный .env,
+созданный из примера; в нём заданы только новые параметры испытания.
+Действительный .env исходной рабочей копии в клон не переносился.
+Проверка git check-ignore .env подтвердила игнорирование файла.
+Токен ранее выделенного тестового бота предназначен только для
+проверки Telegram-профиля, передаётся через окружение без записи в клон.
+
+Сборка из новой копии:
+export POSTGRES_DB=bookthemall_demo POSTGRES_PORT=55437
+export BACKEND_PORT=18087 BACKEND_PROFILE=demo
+export BOT_SERVICE_TOKEN=synthetic-t417-service BOT_TOKEN=''
+docker compose --env-file .env.example -p bookthemall-t417 config --quiet
+docker compose --env-file .env.example -p bookthemall-t417 --profile telegram build --no-cache backend bot
+Используется Docker Engine на том же компьютере. Закреплённые базовые
+образы имелись локально после T4.16. Кэш промежуточных слоёв отключён:
+сборочные команды Maven Wrapper и pip заново загрузили зависимости.
+Фактически оба образа Built. Maven скомпилировал 43 основных исходника,
+сформирован исполняемый JAR, BUILD SUCCESS (01:16 min). Python-образ
+установил зависимости из requirements.txt. Сборочная версия образов:
+backend manifest sha256:ba148e1d6cc3379d129e40bba0a6986fbecd1bfee608705d8d0c1919d1b4b4e5
+bot manifest sha256:486745f57738db7d2b25718fdc24a8c8c7e4960a68e994b1617fd6a0544c89c0
+
+Новые локальные Python-окружения (в клоне):
+python3.14 -m venv prototype/.venv
+prototype/.venv/bin/python -m pip install --no-cache-dir -r prototype/requirements-dev.txt
+prototype/.venv/bin/python -m pip check
+No broken requirements found.
+prototype/.venv/bin/python prototype/main.py
+Консольная демонстрация завершилась штатно.
+prototype/.venv/bin/python -m pytest -q prototype/tests
+34 passed
+python3.14 -m venv bot/.venv
+bot/.venv/bin/python -m pip install --no-cache-dir -r bot/requirements-dev.txt
+bot/.venv/bin/python -m pip check
+No broken requirements found.
+bot/.venv/bin/python -m pytest -q bot/tests
+31 passed
+bot/.venv/bin/ruff check --isolated --select E,F,I,B,UP --line-length 79 --target-version py314 prototype bot docs/api/dialog_mock.py docs/testing/network_scenarios.py docs/testing/compose_smoke.py
+All checks passed!
+
+Запуск из .env, созданного на основании образца:
+docker compose -p bookthemall-t417 config --quiet
+docker compose -p bookthemall-t417 up -d --build --wait --wait-timeout 120 db backend
+docker compose -p bookthemall-t417 ps
+db Healthy → backend Started → backend Healthy.
+Порты хоста 127.0.0.1:55437 и 127.0.0.1:18087.
+curl --fail --silent --show-error http://127.0.0.1:18087/api/v1/health
+{"status":"UP"}
+SQL: bookthemall_demo|2|2|2|4|14|0
+(имя БД, применённые миграции, специалисты, услуги, пары, интервалы,
+записи). Версии Flyway 1|t, 2|t. Начальный том создан заново.
+
+Синтетический клиент из образа bot:
+docker compose -p bookthemall-t417 --profile telegram run --rm -T --no-deps bot python - create < docs/testing/compose_smoke.py
+API UP; 2 услуги, 2 специалиста, 16→15 интервалов.
+CONFIRMED, повтор с прежним ID, запись в списке.
+SQL: 1|CONFIRMED
+Снимок всех полей строки (row_to_json(a), ORDER BY id) сохранён
+во временный файл. Имя тома по docker inspect: bookthemall-t417_pgdata.
+docker compose -p bookthemall-t417 --profile telegram stop
+backend Stopped, db Stopped.
+docker compose -p bookthemall-t417 up -d --wait --wait-timeout 120 db backend
+db Healthy → backend Healthy.
+Независимое SQL-чтение всех полей строки и повторный docker inspect.
+cmp обоих снимков, cmp имён томов: exit 0.
+SHA-256 полного снимка до и после совпал:
+50d171c30cc043e27f777f86d4af19ca9d02e6180d368b43c621a001c61b4659
+docker compose -p bookthemall-t417 --profile telegram run --rm -T --no-deps bot python - restore < docs/testing/compose_smoke.py
+Запись и повтор с прежним ID после перезапуска.
+CANCELLED в истории, 16 свободных интервалов.
+SQL: 1|1|14 (все записи, отменённые, рабочие интервалы).
+Вывод: запись сохранена на томе при остановке и старте, повтор команды
+возвращает прежний идентификатор, отмена оставляет историю и освобождает время.
+
+Проверка внешнего подключения (токен из ранее выделенного тестового бота
+передан в окружение команды, в .env клона не добавлялся):
+docker compose -p bookthemall-t417 --profile telegram up -d --build bot
+db Healthy → backend Healthy → bot Started.
+docker compose -p bookthemall-t417 --profile telegram ps
+db и backend healthy, bot Up 6 seconds.
+Внутри bot выполнен getMe: OK. В журнале не обнаружено ошибок
+запуска, авторизации и конфликта polling.
+docker compose -p bookthemall-t417 --profile telegram stop bot
+bot Stopped.
+Реальный полный диалог был подтверждён в T4.12, в текущей проверке
+подтверждён запуск контейнера и доступ к Telegram из новой копии.
+
+Полный синтетический снимок до и после stop/up (одна и та же строка row_to_json):
+{"id":1,"client_id":1,"specialist_id":1000001,"service_id":1000001,"starts_at":"2026-12-22T06:00:00+00:00","ends_at":"2026-12-22T06:30:00+00:00","status":"CONFIRMED","created_at":"2026-12-21T04:03:50.5214+00:00","cancelled_at":null,"request_key":"compose-smoke"}
+
+Дополнительная Java-проверка в том же клоне:
+В контейнере только проекта bookthemall-t417 создана независимая
+пустая база bookthemall_test; демонстрационная база не использовалась
+для интеграционных тестов. В backend отсутствовал .local/maven.
+docker compose -p bookthemall-t417 exec -T db createdb -U bookthemall bookthemall_test
+(cd backend; export JAVA_HOME="$(/usr/libexec/java_home -v 17)";
+ export PATH="$JAVA_HOME/bin:$PATH"; export MAVEN_USER_HOME="$PWD/.local/maven";
+ export BOOKTHEMALL_TEST_DB_URL=jdbc:postgresql://127.0.0.1:55437/bookthemall_test;
+ ./mvnw -v;
+ ./mvnw -B -ntp -Dmaven.repo.local="$MAVEN_USER_HOME/repository" clean verify)
+POSTGRES_USER и POSTGRES_PASSWORD — значения из .env.example.
+Maven 3.10.3, JDK 17.0.20.1, заново получены дистрибутив и зависимости.
+Скомпилированы 43 рабочих и 12 тестовых файлов, два JSON из scenarios
+скопированы в тестовые ресурсы. Предупреждения 401 при получении
+метаданных дополнительных репозиториев Flyway не повлияли на получение
+необходимых зависимостей из Maven Central или на результаты сборки.
+POSTGRES S17: inserted row visible in tx; injected failure, rollback, unchanged snapshot, 11:00 free
+POSTGRES S7: 201/409, rows=2, owner=winner, P1 confirmed
+MIGRATIONS first=0 repeat=0
+Tests run: 95, Failures: 0, Errors: 0, Skipped: 2
+BUILD SUCCESS
+Итого Java 93 пройдено, 2 опциональных случая переноса пропущены.
+SQL после тестов: bookthemall_test|0|0|0|0|0
+(клиенты, записи, специалисты, услуги, рабочие интервалы).
+В демонстрационной базе: bookthemall_demo|1|1 (строки/отменённые).
+git status --short --branch: ## main...origin/main
+git rev-parse HEAD: e36511cb1f3ba0078d2a5a96ad094fe764833816
+Проверка git status --porcelain --untracked-files=all: пусто.
+
+Завершение:
+docker volume ls --filter label=com.docker.compose.project=bookthemall-t417 --format '{{.Name}}'
+bookthemall-t417_pgdata
+docker compose -p bookthemall-t417 --profile telegram down --volumes
+Созданные контейнеры bot/backend/db, сеть bookthemall-t417_default
+и том bookthemall-t417_pgdata удалены. Повторная проверка томов
+по метке проекта: пусто. Предыдущие проекты bookthemall,
+bookthemall-demo, bookthemall-test, bookthemall-telegram-test и
+иной проект сохранили статус running.
+
+Результат: независимый запуск из зафиксированных файлов e36511c
+выполнен во всех проверенных режимах. Необходимые внешние зависимости:
+Docker Engine и Compose, доступ к registry образов, репозиториям
+сборочных инструментов и библиотек, токен выделенного Telegram-бота
+и доступ к Telegram для внешнего профиля. Для опциональной самостоятельной
+проверки исходных модулей — Python 3.14 и JDK 17. Отсутствующих
+зависимостей, блокирующих сборку или запуск в данной среде, не выявлено.
+Проверка выполнялась на том же хосте с отдельным клоном и новыми
+виртуальными окружениями, Maven-кэшем, контейнерами и томом.
+После сохранения протокола собственная временная рабочая копия
+и файлы синтетических снимков удалены. Исходный репозиторий
+использовался только как источник зафиксированной версии.
