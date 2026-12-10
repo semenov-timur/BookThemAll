@@ -1,0 +1,126 @@
+T4.16 — воспроизводимый запуск BookThemAll в Docker Compose
+Дата 2026-12-21, базовая версия e858aa7, изменения T4.16:
+compose.yaml, Dockerfile и .dockerignore обоих компонентов, .env.example,
+готовность Spring Boot и ожидание API, ограниченные повторы соединения,
+регрессионные проверки, docs/testing/compose_smoke.py.
+Среда macOS arm64, Docker 29.9.2, Compose v5.6.1, PostgreSQL 17.11,
+Python 3.14.7, локальный Temurin 17.0.20.1, контейнерный Temurin 17.0.21.1+2,
+Maven Wrapper 3.3.4, Maven 3.10.3, Spring Boot 4.2.0.
+
+До запуска: прежние проекты bookthemall, bookthemall-demo,
+bookthemall-test, bookthemall-telegram-test работали со своими БД.
+Порт 8080 был занят другим проектом. Для отдельной проверки создан
+bookthemall-t416, POSTGRES_DB=bookthemall_demo, POSTGRES_PORT=55436,
+BACKEND_PORT=18086, BACKEND_PROFILE=demo, синтетический служебный секрет.
+Токен Telegram извлечён из игнорируемого .env только для краткого теста
+ранее выделенного бота, его значение в журнал не включено.
+
+Подготовка образов:
+eclipse-temurin:17-jdk
+sha256:1d0ac6d98a063ae0e3971141faa815077dbf7a76aff7759fd1123d7256307ca9
+eclipse-temurin:17-jre
+sha256:7b3f930567d8ba7b2abb76dda6a57a4ee8d626e561358e59913dd10a86284acf
+python:3.14.7-slim
+sha256:51dafde81dbdb6ebde285137a295cf18a47ca95234fe388a343719cb97305b3d
+Использованы те же образы по digest в Dockerfile, curl присутствует в JRE.
+Первый запуск Wrapper в JDK без unzip переключал URL на tar.gz, что
+привело к несовпадению с закреплённым SHA-256 ZIP. Независимая загрузка
+ZIP на том же образе через curl и wget дала установленный SHA-256:
+2de8fb0ea3128cf57d070602a2aa05821647943e1e09bd36f29eb1f7b2bd935d
+SHA-512 архива совпал с контрольными суммами Maven Central и Apache:
+008350813d96c3c8acfb9aab794f4ee6604d6834a48b313201a4dbd37836b65b1a116dd1f70a6352155fd9cde0296574beb00ee74e9d3484ecd233932d298fe9
+Источники контрольных сумм:
+https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.10.3/apache-maven-3.10.3-bin.zip.sha512
+https://downloads.apache.org/maven/maven-3/3.10.3/binaries/apache-maven-3.10.3-bin.zip.sha512
+В сборочный слой установлен unzip. Исходные свойства Wrapper и checksum
+сохранены. Повторная сборка ZIP успешна: 43 файла Java, BUILD SUCCESS,
+Python зависимости установлены. Оба процесса работают под UID 10001;
+тесты выполнялись отдельно, не в сборке рабочего образа.
+
+Из корня:
+export POSTGRES_DB=bookthemall_demo POSTGRES_PORT=55436
+export BACKEND_PORT=18086 BACKEND_PROFILE=demo
+export BOT_SERVICE_TOKEN=synthetic-t416-service
+docker compose --env-file .env.example -p bookthemall-t416 config --quiet
+docker compose --env-file .env.example -p bookthemall-t416 --profile telegram build backend bot
+docker compose --env-file .env.example -p bookthemall-t416 up -d --build --wait --wait-timeout 120 db backend
+Фактически: db Healthy → backend Started → backend Healthy,
+127.0.0.1:55436/18086 на хосте, db:5432/backend:8080 внутри сети.
+curl --fail --silent --show-error http://127.0.0.1:18086/api/v1/health
+{"status":"UP"}
+SQL: bookthemall_demo|2|2|2|4|14|0
+(база, применённые миграции, специалисты, услуги, пары, интервалы, записи).
+
+Синтетическая сквозная проверка через Python-контейнер:
+docker compose --env-file .env.example -p bookthemall-t416 --profile telegram run --rm -T --no-deps bot python - create < docs/testing/compose_smoke.py
+API UP; 2 услуги, 2 специалиста, 16→15 интервалов.
+CONFIRMED, повтор с прежним ID, запись в списке.
+SQL: 1|CONFIRMED.
+Полный снимок row_to_json(a) всех записей сохранён временно до остановки.
+docker compose --env-file .env.example -p bookthemall-t416 --profile telegram stop
+backend Stopped; db Stopped.
+docker compose --env-file .env.example -p bookthemall-t416 up -d --wait --wait-timeout 120 db backend
+db Healthy → backend Healthy.
+Повторное SQL-чтение row_to_json(a), сравнение cmp: exit 0,
+одинаковый ID и все поля записи. Именованный том сохранён.
+docker compose --env-file .env.example -p bookthemall-t416 --profile telegram run --rm -T --no-deps bot python - restore < docs/testing/compose_smoke.py
+Запись и повтор с прежним ID после перезапуска.
+CANCELLED в истории, 16 свободных интервалов.
+SQL: 1|1|14 (всего записей, отменённые, интервалы).
+
+Искусственные сбои на одноразовых контейнерах:
+docker compose --env-file .env.example -p bookthemall-t416 --profile telegram run --rm -T --no-deps -e BOT_TOKEN=12345:SYNTHETIC -e BACKEND_URL=http://127.0.0.1:1 bot
+API недоступен, SystemExit 1 с безопасной диагностикой, 9.6 с.
+Посторонних запросов Telegram не отправлено (остановка до polling).
+docker compose --env-file .env.example -p bookthemall-t416 --profile telegram run --rm -T --no-deps -e BOOKTHEMALL_DB_URL=jdbc:postgresql://127.0.0.1:1/bookthemall_demo backend
+БД недоступна, код 1 за 26.5 с, 3 строки повторных попыток Flyway.
+Проверка отказа использовала только локальный недоступный адрес.
+
+Проверка реального тестового бота (токен через окружение):
+docker compose --env-file .env.example -p bookthemall-t416 --profile telegram up -d --build bot
+db Healthy → backend Healthy → bot Started.
+ps: bot Up 6 seconds; backend/db healthy.
+Внутри bot: getMe OK, процесс работает, в журнале отсутствуют
+ошибки конфликта polling, авторизации, запуска API.
+Пользовательский диалог повторно не проводился (подтверждён T4.12).
+docker compose --env-file .env.example -p bookthemall-t416 --profile telegram stop bot
+bot Stopped.
+
+Сброс только одноразового проекта:
+docker volume ls --filter label=com.docker.compose.project=bookthemall-t416 --format '{{.Name}}'
+bookthemall-t416_pgdata
+docker compose --env-file .env.example -p bookthemall-t416 --profile telegram down --volumes
+bot/backend/db Removed; bookthemall-t416_pgdata Removed;
+bookthemall-t416_default Removed. Повторная проверка по метке: пусто.
+Прежние четыре проекта BookThemAll и другой проект сохранили статус running.
+
+Регрессия:
+Ruff E/F/I/B/UP — без замечаний (включая новый compose_smoke.py).
+OpenAPI 3.1.2 — OK, семантика существующего health дополнена,
+формат 200/503 и семь путей сохранены.
+pytest prototype — 34 passed; bot — 31 passed (2 новых теста старта:
+успех на третьей попытке, остановка после пяти отказов).
+Maven -o -Pquality clean verify с bookthemall_test:
+Tests run: 95, Failures: 0, Errors: 0, Skipped: 2; BUILD SUCCESS.
+На промежуточном прогоне было 209 предупреждений, после исправления
+порядка импортов в затронутых тестах выполнен повтор полной сборки.
+Новый тест ApiWiringTests проверяет REFUSING_TRAFFIC → 503,
+ACCEPTING_TRAFFIC → 200. Checkstyle 203 warning (132 основной код, 71 тесты).
+Coverage.py prototype 191/197 операторов, 59/64 ветвей;
+bot 348/375 операторов, 83/94 ветвей.
+JaCoCo 479/544 строк, 225/288 ветвей, 2851/3261 инструкций.
+Сетевой инструментарий ждёт HTTP health в пределах 35 секунд.
+Повтор network_scenarios race/bot/lifecycle:
+S7 C2 409, C3 201, P2 у C3; 2 строки, 0 пересечений.
+S14: 409/201, прямая вставка 23P01.
+S16.1: 201/409, новый список 10:00,11:30; S16.3 общий ID 201/200.
+S13.2/3: независимые владельцы, чужая кнопка отклонена.
+S18.2: потеря ответа после commit, прежний ключ и ID.
+Перезапуск JAR: запись и снимок совпали, отмена и доступность,
+21 callback-ответ. Изолированные фикстуры удалены.
+
+Ограничения: health отражает готовность процесса и настройку служебной
+аутентификации, непрерывный контроль доступности БД после запуска не
+включён; штатные ошибки операций обрабатываются API. BOT_TOKEN и
+BOT_SERVICE_TOKEN задаются локально. Холодное воспроизведение из новой
+рабочей копии является следующим этапом T4.17.

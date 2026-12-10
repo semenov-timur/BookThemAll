@@ -8,11 +8,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.availability.AvailabilityChangeEvent;
+import org.springframework.boot.availability.ReadinessState;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.ActiveProfiles;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.ApplicationContext;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import ru.bookthemall.backend.ports.CatalogRepository;
 
@@ -26,6 +29,23 @@ class ApiWiringTests {
 
   @Autowired
   private CatalogRepository catalog;
+
+  @Autowired
+  private ApplicationContext context;
+
+  @Test
+  void readinessRejectsUntilApplicationIsReady() throws Exception {
+    AvailabilityChangeEvent.publish(context, ReadinessState.REFUSING_TRAFFIC);
+    try {
+      mvc.perform(get("/api/v1/health"))
+          .andExpect(status().isServiceUnavailable())
+          .andExpect(jsonPath("$.code").value("SERVICE_UNAVAILABLE"));
+    } finally {
+      AvailabilityChangeEvent.publish(context, ReadinessState.ACCEPTING_TRAFFIC);
+    }
+    mvc.perform(get("/api/v1/health"))
+        .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("UP"));
+  }
 
   @Test
   void configuredContextExposesHealthAndProtectedRoutes() throws Exception {

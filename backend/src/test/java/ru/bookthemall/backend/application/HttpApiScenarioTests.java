@@ -29,6 +29,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.boot.availability.ApplicationAvailabilityBean;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
@@ -201,7 +202,8 @@ class HttpApiScenarioTests {
         Clock.fixed(now, fixture.timezone()), fixture.timezone());
     ServiceAuthenticationInterceptor authentication =
         new ServiceAuthenticationInterceptor(fixture.repository(), TOKEN);
-    return MockMvcBuilders.standaloneSetup(new BookingController(service, service, authentication))
+    return MockMvcBuilders.standaloneSetup(new BookingController(
+            service, service, authentication, new ApplicationAvailabilityBean()))
         .setControllerAdvice(new ApiExceptionHandler())
         .addInterceptors(authentication)
         .setMessageConverters(new JacksonJsonHttpMessageConverter(JSON))

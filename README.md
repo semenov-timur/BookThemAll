@@ -2,11 +2,11 @@
 
 Университетская практика по теме «Работа сервиса онлайн-записи к специалистам». Цель проекта — исследовать и реализовать запись клиента на услугу к специалисту, включая выбор доступного времени, подтверждение, просмотр и отмену записи через Telegram.
 
-Ключевой критерий будущей реализации — у одного специалиста не может быть двух действующих записей с пересекающимися временными интервалами, в том числе при одновременном подтверждении.
+Ключевой критерий реализации — у одного специалиста не может быть двух действующих записей с пересекающимися временными интервалами, в том числе при одновременном подтверждении.
 
 ## Состояние проекта
 
-Подготовительный, исследовательский и аналитический этапы завершены. Подготовлены [контекстная модель IDEF0 A-0](docs/diagrams/idef0-context.png), её [декомпозиция A0](docs/diagrams/idef0-decomposition.png), [логическая ER-модель](docs/diagrams/er-logical.png), блок-схемы и процедурный прототип Python с 34 успешно пройденными тестами. На третьем этапе созданы каркас [серверного модуля](backend/pom.xml) и [объектная модель Java](docs/diagrams/uml-classes.png), реализованы прикладные операции записи в памяти и REST-контроллеры. Пройдены 78 JUnit-тестов, 2 сценария опционального переноса пропущены. Фактические ответы и состояния Java и Python совпали во всех 49 шагах 23 общих случаев.
+Подготовительный, исследовательский и аналитический этапы завершены. Подготовлены [контекстная модель IDEF0 A-0](docs/diagrams/idef0-context.png), её [декомпозиция A0](docs/diagrams/idef0-decomposition.png), [логическая ER-модель](docs/diagrams/er-logical.png), блок-схемы и процедурный прототип Python с 34 успешно пройденными тестами. На третьем этапе созданы каркас [серверного модуля](backend/pom.xml) и [объектная модель Java](docs/diagrams/uml-classes.png), реализованы прикладные операции записи в памяти и REST-контроллеры. Фактические ответы и состояния Java и Python совпали во всех 49 шагах 23 общих случаев. На этапе интеграции подтверждены R1–R8, конкурентное бронирование, реальные диалоги Telegram и сохранность при перезапуске. Текущие проверки T4.16: 34 теста прототипа, 31 тест бота и 93 теста Java пройдены, 2 опциональных сценария переноса пропущены.
 
 - [План разработки](PLAN.md) — этапы, правила и контрольные сценарии.
 - [Требования](docs/requirements.md) — участники, границы, матрица R1–R9 и критерии приёмки.
@@ -14,7 +14,7 @@
 - [Журнал прогресса](docs/progress.md) — ближайшая задача и подтверждённые результаты.
 - [Отчёт практики](report/report.md) — исходник для Texturn.
 
-## Архитектура будущего решения
+## Архитектура решения
 
 | Компонент | Назначение |
 |---|---|
@@ -23,6 +23,100 @@
 | `bot/` | Python и aiogram, клиентский диалог Telegram и обращение к API |
 | PostgreSQL | Хранение расписания и записей, защита от пересечений |
 | [`scenarios/`](scenarios/README.md) | Общие входы и ожидаемые результаты для обеих реализаций, зафиксированные тестовые часы |
+
+## Быстрый запуск в Docker Compose
+
+Для контейнерного запуска нужны Docker Engine и Docker Compose. Проверка выполнена на macOS arm64 (Docker 29.9.2, Compose v5.6.1). Образы PostgreSQL 17.11, Eclipse Temurin JDK/JRE 17 и Python 3.14.7 закреплены по digest. Java-контейнер собирает JAR из исходников через Maven Wrapper; Python-контейнер устанавливает зависимости из requirements.txt. Первая сборка требует доступа к Docker Registry, репозиториям Ubuntu, Maven Central и PyPI.
+
+Из корня репозитория создайте собственную конфигурацию из [.env.example](.env.example), если её ещё нет.
+
+```sh
+test -f .env || cp .env.example .env
+```
+
+Заполните значения в локальном файле .env. Используйте уникальный служебный секрет для связи Java и бота, пароль отдельной локальной БД и, для внешней проверки, токен выделенного Telegram-бота. Пароль PostgreSQL задаётся до первого запуска нового тома. При изменении пароля существующей БД требуется отдельно изменить пароль её роли. Значения секретов не включайте в вывод команд или коммиты.
+
+| Переменная | Назначение и значение по умолчанию |
+|---|---|
+| POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD | Имя базы и роль bookthemall, пароль задаётся явно |
+| POSTGRES_PORT | Порт на хосте 55432; внутри сети Compose база доступна по db:5432 |
+| BACKEND_PORT | Порт HTTP на хосте 8080, можно выбрать свободный порт |
+| BACKEND_PROFILE | postgres — рабочий сервер с пустым каталогом; demo — заполнение выделенной bookthemall_demo |
+| BOT_SERVICE_TOKEN | Общий непустой служебный секрет backend и bot |
+| BOT_TOKEN | Токен выделенного Telegram-бота, нужен для профиля telegram |
+| APP_TIME_ZONE | Europe/Moscow; одна зона для сервера и отображения в боте |
+| BACKEND_URL | Для запуска бота вне Docker, например http://127.0.0.1:8080; внутри Compose адрес задан как http://backend:8080 |
+| BOOKTHEMALL_DB_URL | JDBC URL для локального JAR (по умолчанию хост 127.0.0.1:55432); в Compose формируется из POSTGRES_DB |
+
+Основное окружение с пользовательским .env:
+
+```sh
+docker compose config --quiet
+docker compose up -d --build --wait --wait-timeout 120 db backend
+docker compose ps
+curl --fail --silent --show-error http://127.0.0.1:8080/api/v1/health
+```
+
+При другом BACKEND_PORT подставьте этот порт в адрес проверки. Оба сервиса должны иметь статус healthy; ответ API — `{"status":"UP"}`. PostgreSQL проверяется командой pg_isready. Backend запускается после готовности базы, выполняет миграции Flyway V1/V2 и проверку схемы Hibernate. Статус UP выдаётся после полной готовности Spring Boot (включая демонстрационное заполнение) и при настроенном служебном секрете. Эта проверка отражает готовность процесса при запуске. При последующем отказе базы бизнес-операции могут вернуть SERVICE_UNAVAILABLE.
+
+После подтверждения готовности и задания BOT_TOKEN запустите Telegram-профиль:
+
+```sh
+docker compose --profile telegram up -d --build bot
+docker compose --profile telegram ps
+```
+
+Бот ожидает готовность backend через тот же маршрут health. При запуске вне Compose или кратковременной недоступности API выполняется максимум пять попыток проверки с интервалом две секунды и HTTP-таймаутом десять секунд. При исчерпании попыток процесс завершится с диагностикой. Flyway выполняет до трёх повторных попыток соединения, максимальный интервал между ними — две секунды. Таймаут ожидания подключения HikariCP — пять секунд, TCP-подключение драйвера PostgreSQL — пять секунд. Запросы создания и отмены автоматически не повторяются. Диалоги хранятся в памяти процесса бота, а записи — в PostgreSQL.
+
+### Отдельная демонстрация и проверка без Telegram
+
+Для самостоятельного испытания используется новый проект `bookthemall-t416` с собственным томом. Команды выполнялись с примером конфигурации и синтетическим служебным секретом. В отдельной сессии из корня проекта задайте параметры:
+
+```sh
+export POSTGRES_DB=bookthemall_demo POSTGRES_PORT=55436
+export BACKEND_PORT=18086 BACKEND_PROFILE=demo
+export BOT_SERVICE_TOKEN=synthetic-t416-service
+docker compose --env-file .env.example -p bookthemall-t416 config --quiet
+docker compose --env-file .env.example -p bookthemall-t416 --profile telegram build backend bot
+docker compose --env-file .env.example -p bookthemall-t416 up -d --build --wait --wait-timeout 120 db backend
+docker compose --env-file .env.example -p bookthemall-t416 ps
+curl --fail --silent --show-error http://127.0.0.1:18086/api/v1/health
+```
+
+Профиль demo заполняет только базу с именем bookthemall_demo двумя вымышленными специалистами, услугами 30 и 60 минут, четырьмя связями совместимости и рабочими интервалами 09:00–17:00 на семь будущих дней. Повторное заполнение сохраняет уже внесённые записи и существующие интервалы. Для внешней демонстрации используйте выделенный тестовый токен и личный чат, укажите тот же профиль и отдельную БД.
+
+Для проверки всей цепочки без подключения к Telegram одноразовый контейнер Python вызывает семь REST-операций на внутреннем адресе. Скрипт [compose_smoke.py](docs/testing/compose_smoke.py) рассчитан на новый демонстрационный набор и использует синтетического клиента.
+
+```sh
+docker compose --env-file .env.example -p bookthemall-t416 --profile telegram run --rm -T --no-deps bot python - create < docs/testing/compose_smoke.py
+docker compose --env-file .env.example -p bookthemall-t416 --profile telegram stop
+docker compose --env-file .env.example -p bookthemall-t416 up -d --wait --wait-timeout 120 db backend
+docker compose --env-file .env.example -p bookthemall-t416 --profile telegram run --rm -T --no-deps bot python - restore < docs/testing/compose_smoke.py
+```
+
+Первая команда проверяет каталог, 16 доступных интервалов, подтверждение, повтор с тем же ключом и просмотр записи. Вторая фаза проверяет прежнюю запись после перезапуска, отмену, историю и восстановление 16 свободных интервалов. При испытании дополнительно сверены все поля строки независимым SQL-чтением.
+
+### Остановка, диагностика и сброс
+
+В рабочем проекте остановка сохраняет именованный том:
+
+```sh
+docker compose --profile telegram stop
+docker compose up -d --wait --wait-timeout 120 db backend
+```
+
+При необходимости после готовности backend снова запустите bot командой из предыдущего раздела. При ошибке проверяйте статусы контейнеров через `docker compose --profile telegram ps` и локально просматривайте журналы конкретного сервиса (`docker compose logs backend`, `docker compose logs db`, `docker compose logs bot`). Перед передачей журналов удалите секреты и внешние идентификаторы. Если порт занят, задайте свободный BACKEND_PORT или POSTGRES_PORT. Ответ health 503 означает, что процесс ещё не готов либо служебный секрет пуст. Ошибка миграции требует сверки DSN, пользователя и пароля БД; при отказе профиля demo проверьте имя базы. При конфликте polling должен остаться один экземпляр тестового бота.
+
+Одноразовый проект, созданный только для приведённой демонстрации, можно удалить после окончания проверки. Сначала убедитесь, что принадлежит ему именно тестовый том; следующая команда удаления уничтожает данные этого отдельного проекта.
+
+```sh
+docker volume ls --filter label=com.docker.compose.project=bookthemall-t416 --format '{{.Name}}'
+docker compose --env-file .env.example -p bookthemall-t416 --profile telegram down --volumes
+```
+
+Ожидаемое имя тома — bookthemall-t416_pgdata. Рабочий, прежний демонстрационный и Telegram-тестовый проекты используют другие тома. Для постоянных данных используется stop или down без --volumes.
+
+Результат T4.16, включая команды, проверку готовности, повторный запуск, отказные запуски и запуск Telegram-контейнера, сохранён в [протоколе](docs/evidence/t4-16-launch.txt). Независимое воспроизведение из новой рабочей копии относится к T4.17.
 
 ## Проверка среды разработки
 
@@ -61,7 +155,7 @@ docker info --format '{{.ServerVersion}}'
 
 При недоступном Docker Engine запущен установленный Docker Desktop командой `docker desktop start --timeout 30`, после чего `docker info` подтвердил версию сервера 29.9.2. В ограниченной среде для доступа к сокету Docker требуется разрешение системы выполнения команд.
 
-Проверено создание двух временных окружений посредством `python3.14 -m venv`, запуск pytest 9.2.0 и Ruff 0.17.8 в отдельном временном окружении, а также выполнение пробного класса Java на JDK 17. Подробные результаты находятся в [журнале](docs/progress.md#environment). Зависимости бота будут закреплены при создании его модуля.
+Проверено создание двух временных окружений посредством `python3.14 -m venv`, запуск pytest 9.2.0 и Ruff 0.17.8 в отдельном временном окружении, а также выполнение пробного класса Java на JDK 17. Подробные результаты находятся в [журнале](docs/progress.md#environment). Зависимости бота закреплены в bot/requirements.txt и bot/requirements-dev.txt.
 
 ## Подготовка процедурного прототипа
 
@@ -266,8 +360,8 @@ bot/.venv/bin/python -m docs.testing.network_scenarios lifecycle
 Из корня проекта проверены команды:
 
 ```sh
-bot/.venv/bin/ruff check --isolated --select E,F,I --line-length 79 --target-version py314 prototype bot docs/api/dialog_mock.py docs/testing/network_scenarios.py
-bot/.venv/bin/ruff check --isolated --select B,UP --target-version py314 prototype bot docs/api/dialog_mock.py docs/testing/network_scenarios.py
+bot/.venv/bin/ruff check --isolated --select E,F,I --line-length 79 --target-version py314 prototype bot docs/api/dialog_mock.py docs/testing/network_scenarios.py docs/testing/compose_smoke.py
+bot/.venv/bin/ruff check --isolated --select B,UP --target-version py314 prototype bot docs/api/dialog_mock.py docs/testing/network_scenarios.py docs/testing/compose_smoke.py
 
 export BOOKTHEMALL_QUALITY_ROOT="$PWD" COVERAGE_RCFILE="$PWD/.coveragerc"
 for quality_module in prototype bot; do
@@ -295,3 +389,5 @@ HTML-отчёты сохраняются в `prototype/.local/quality/html/index
 На T4.14 выполнены 34 теста прототипа, 29 тестов бота и 92 Java-теста с двумя опциональными пропусками. Основной набор Ruff не выявил замечаний в 22 файлах, дополнительный дал два замечания в тестах. Checkstyle зафиксировал 206 предупреждений. Покрытие операторов прототипа — 96,95 %, бота — 92,88 %, строк Java — 88,01 %. Раздельные показатели ветвей, данные по компонентам и интерпретация приведены в [доказательстве T4.14](docs/evidence/t4-14-quality.txt).
 
 На T4.15 устранены два предупреждения Ruff в тестовом инструментарии. Повтор с объединённым набором E/F/I/B/UP прошёл без замечаний. Покрытие и число пройденных тестов совпали с T4.14, Checkstyle сохранил 206 предупреждений оформления. Все R1–R8 подтверждены в обязательных сценариях, включая повтор сетевого испытания race, bot и lifecycle. [Итоговая матрица требований](docs/testing/results.md#requirements-verification) и [доказательство T4.15](docs/evidence/t4-15-requirements.txt).
+
+На T4.16 добавлены проверки готовности и конечных повторов. Повторно измерены 348/375 операторов (92,80 %) и 83/94 ветвей (88,30 %) бота, 479/544 строк (88,05 %) и 225/288 ветвей (78,12 %) Java. Прототип сохранил показатели T4.14. Checkstyle — 203 предупреждения оформления, Ruff E/F/I/B/UP без замечаний.

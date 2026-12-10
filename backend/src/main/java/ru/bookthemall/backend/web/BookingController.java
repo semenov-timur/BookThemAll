@@ -6,6 +6,8 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.Collections;
 import java.util.List;
+import org.springframework.boot.availability.ApplicationAvailability;
+import org.springframework.boot.availability.ReadinessState;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -34,13 +36,16 @@ public class BookingController {
   private final AvailabilityService availability;
   private final BookingService booking;
   private final ServiceAuthenticationInterceptor authentication;
+  private final ApplicationAvailability applicationAvailability;
 
   public BookingController(
       AvailabilityService availability, BookingService booking,
-      ServiceAuthenticationInterceptor authentication) {
+      ServiceAuthenticationInterceptor authentication,
+      ApplicationAvailability applicationAvailability) {
     this.availability = availability;
     this.booking = booking;
     this.authentication = authentication;
+    this.applicationAvailability = applicationAvailability;
   }
 
   @GetMapping("/services")
@@ -105,8 +110,9 @@ public class BookingController {
 
   @GetMapping("/health")
   public HealthResponse health() {
-    if (!authentication.isConfigured()) {
-      throw new IllegalStateException("Служебная аутентификация не настроена.");
+    if (!authentication.isConfigured()
+        || applicationAvailability.getReadinessState() != ReadinessState.ACCEPTING_TRAFFIC) {
+      throw new IllegalStateException("Сервис не готов принимать запросы.");
     }
     return new HealthResponse("UP");
   }

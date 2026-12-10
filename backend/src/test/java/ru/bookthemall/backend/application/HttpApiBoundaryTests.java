@@ -24,6 +24,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.availability.ApplicationAvailabilityBean;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
@@ -234,7 +235,8 @@ class HttpApiBoundaryTests {
     ServiceAuthenticationInterceptor authentication =
         new ServiceAuthenticationInterceptor(fixture.repository(), "synthetic-service-secret");
     MockMvc failing = MockMvcBuilders.standaloneSetup(
-            new BookingController(failed, booking, authentication))
+            new BookingController(
+                failed, booking, authentication, new ApplicationAvailabilityBean()))
         .setControllerAdvice(new ApiExceptionHandler()).addInterceptors(authentication)
         .setMessageConverters(
             new JacksonJsonHttpMessageConverter(new ApiConfiguration().jsonMapper()))

@@ -18,5 +18,42 @@ services:
       retries: 30
       start_period: 5s
 
+  backend:
+    build: ./backend
+    environment:
+      BOOKTHEMALL_DB_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-bookthemall}
+      POSTGRES_USER: ${POSTGRES_USER:-bookthemall}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Укажите POSTGRES_PASSWORD в файле окружения}
+      BOT_SERVICE_TOKEN: ${BOT_SERVICE_TOKEN:-}
+      APP_TIME_ZONE: ${APP_TIME_ZONE:-Europe/Moscow}
+      SPRING_PROFILES_ACTIVE: ${BACKEND_PROFILE:-postgres}
+      SERVER_ADDRESS: 0.0.0.0
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-8080}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "--max-time", "3", "http://127.0.0.1:8080/api/v1/health"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+    stop_grace_period: 35s
+
+  bot:
+    build: ./bot
+    profiles: [telegram]
+    environment:
+      BOT_TOKEN: ${BOT_TOKEN:-}
+      BOT_SERVICE_TOKEN: ${BOT_SERVICE_TOKEN:-}
+      BACKEND_URL: http://backend:8080
+      APP_TIME_ZONE: ${APP_TIME_ZONE:-Europe/Moscow}
+      PYTHONDONTWRITEBYTECODE: "1"
+    depends_on:
+      backend:
+        condition: service_healthy
+    stop_grace_period: 30s
+
 volumes:
   pgdata:

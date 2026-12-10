@@ -10,7 +10,7 @@ from aiogram.fsm.storage.memory import MemoryStorage, SimpleEventIsolation
 from aiogram.fsm.strategy import FSMStrategy
 from aiogram.utils.token import TokenValidationError, validate_token
 
-from bot.api import ApiClient
+from bot.api import ApiClient, ApiError
 from bot.config import load_settings
 from bot.handlers import Clock, build_router
 
@@ -27,6 +27,17 @@ def build_dispatcher(
     )
     dispatcher.include_router(build_router())
     return dispatcher
+
+
+async def wait_for_backend(api: ApiClient) -> None:
+    for attempt in range(5):
+        try:
+            await api.health()
+            return
+        except ApiError:
+            if attempt < 4:
+                await asyncio.sleep(2)
+    raise SystemExit("Сервер API не готов. Проверьте BACKEND_URL и сервер.")
 
 
 async def run() -> None:
@@ -46,6 +57,7 @@ async def run() -> None:
         ) as session,
     ):
         api = ApiClient(session, settings.backend_url, settings.service_token)
+        await wait_for_backend(api)
         dispatcher = build_dispatcher(settings.timezone)
         await dispatcher.start_polling(
             bot,

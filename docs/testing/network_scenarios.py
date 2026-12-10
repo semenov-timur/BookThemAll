@@ -104,14 +104,25 @@ def start_backend() -> tuple[subprocess.Popen[str], str]:
     threading.Thread(target=read_log, daemon=True).start()
     try:
         deadline = time.monotonic() + 35
+        base_url = None
         while time.monotonic() < deadline:
             if process.poll() is not None:
                 raise RuntimeError("Сервер завершился при запуске.")
+            if base_url is None:
+                try:
+                    base_url = f"http://127.0.0.1:{ports.get(timeout=0.5)}"
+                except queue.Empty:
+                    continue
             try:
-                return process, f"http://127.0.0.1:{ports.get(timeout=0.5)}"
-            except queue.Empty:
-                continue
-        raise RuntimeError("Истёк срок ожидания запуска сервера.")
+                with urlopen(f"{base_url}/api/v1/health", timeout=1) as reply:
+                    if reply.status == 200 and json.load(reply) == {
+                        "status": "UP"
+                    }:
+                        return process, base_url
+            except (OSError, ValueError):
+                pass
+            time.sleep(0.2)
+        raise RuntimeError("Истёк срок ожидания готовности сервера.")
     except BaseException:
         stop_backend(process)
         raise
