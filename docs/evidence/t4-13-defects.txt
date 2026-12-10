@@ -1,0 +1,75 @@
+T4.13 — контрольное воспроизведение дефектов диалога
+Дата 2026-12-21. Историческая версия 4ddb66c (T4.7), версия исправления
+2d53108 (T4.8), актуальная исходная версия 1ae1a9b.
+Python 3.14.7, pytest 9.2.0, aiogram 3.34.0, Ruff 0.17.8.
+Входы и ожидания из bot/tests/test_resilience.py и PLAN.md, T4.8.
+Первоначальные тесты сохранены в 2d53108; контрольное
+воспроизведение до/после выполнено ретроспективно в T4.13.
+
+Методика: git archive 4ddb66c bot распакован в отдельный временный
+каталог. В него скопирован актуальный bot/tests/test_resilience.py;
+импорт проверяемых модулей из временной копии, PYTHONPATH исключён.
+Под тем же Python выполнены:
+python -m pytest -q --tb=short -p no:cacheprovider bot/tests/test_resilience.py
+
+Из фактического результата для исторической версии:
+ AssertionError: assert 'Услуга больше недоступна' in 'Сервис временно недоступен. Повторите выбор.'
+ AssertionError: assert 'Обновите выбор' in 'Подтверждение отклонено. Начните выбор заново.'
+ AssertionError: assert 'Не удалось обновить интервалы' in 'Сервис временно недоступен. Повторите выбор.'
+FAILED bot/tests/test_resilience.py::test_inactive_service_refreshes_catalog
+FAILED bot/tests/test_resilience.py::test_invalid_confirmation_refreshes_specialists
+FAILED bot/tests/test_resilience.py::test_conflict_with_failed_refresh_never_reuses_confirmation
+3 failed, 3 passed in 0.13s
+
+Дополнительный диагностический прогон на той же версии имитировал
+входы трёх тестов и повторно нажимал запомненную старую кнопку.
+Счётчики GET и POST взяты из Mock. answer=None — ответ callback
+без текста, действие при этом было принято.
+D-01 after first: 'Сервис временно недоступен. Повторите выбор.'; GET services=1
+D-01 old button: answer=None; GET specialists=2; POST=0
+D-02 after first: 'Подтверждение отклонено. Начните выбор заново.'; GET specialists=1; buttons=['Записаться', 'Мои записи']
+D-02 old button: answer='Кнопка устарела. Откройте /start.'; POST=1
+D-03 after first: 'Сервис временно недоступен. Повторите выбор.'; GET slots=2; POST=1
+D-03 old button: answer=None; GET slots=3; POST=2
+
+Вторая временная копия: git archive 2d53108 bot; тесты из этого коммита.
+Та же процедура диагностики, pytest test_resilience.py.
+D-01 after first: 'Услуга больше недоступна. Выберите другую.\nПока нет доступных услуг.'; GET services=2
+D-01 old button: answer='Кнопка устарела. Откройте /start.'; GET specialists=1; POST=0
+D-02 after first: 'Консультация\nПодтверждение отклонено. Обновите выбор.\nВыберите специалиста.'; GET specialists=2; buttons=['Тест Б', 'Назад', 'В меню']
+D-02 old button: answer='Кнопка устарела. Откройте /start.'; POST=1
+D-03 after first: 'Это время уже занято. Не удалось обновить интервалы.'; GET slots=2; POST=1
+D-03 old button: answer='Кнопка устарела. Откройте /start.'; GET slots=2; POST=1
+D-03 explicit refresh: 'Консультация\nТест А\n15.01.2030\nСвободного времени нет. Выберите другую дату или специалиста.'; GET slots=3; POST=1
+......                                                                   [100%]
+6 passed in 0.05s
+
+git diff --exit-code 2d53108 1ae1a9b -- bot/handlers.py bot/tests/test_resilience.py
+Код двух файлов на актуальной версии идентичен версии исправления.
+
+Проверка текущего состояния:
+bot/.venv/bin/python -m pytest -q bot/tests
+29 passed
+prototype/.venv/bin/python -m pytest -q prototype/tests
+34 passed
+bot/.venv/bin/ruff check bot docs/testing/network_scenarios.py
+All checks passed!
+
+Смежные сетевые проверки с реальным Java API и PostgreSQL 17.11
+(bookthemall_test, порт 55433):
+bot/.venv/bin/python -m docs.testing.network_scenarios bot
+S2/S10.5: U60 в 11:00; день 19.01 у Б пуст, P1 сохранена.
+S13.2: два независимых выбора, две записи с верными владельцами.
+S13.3: чужая кнопка отклонена; одна новая запись у C2.
+S16.2: SLOT_TAKEN, обновлены начала 10:00 и 11:30.
+S18.2: ответ отброшен после commit, прежний ключ, один ID;
+перезапуск FSM, старая кнопка отклонена, P2 сохранена.
+Тестовая фикстура удалена.
+
+Диагностические случаи D-01–D-03 подтвердили фактическое отличие
+старой версии от версии исправления. Поведение актуального кода
+совпадает с исправленным. В D-03 второй POST регистрировался в
+имитированном API; факт второй сохранённой записи не установлен.
+Реальный PostgreSQL подтверждает отсутствие пересекающихся записей
+в смежных испытаниях. Штатные отказы и искусственные ошибки
+учитываются в протоколе испытаний отдельно.
