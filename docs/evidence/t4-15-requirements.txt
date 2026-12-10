@@ -1,0 +1,109 @@
+T4.15 — итоговая сверка R1–R8 и повтор проверок
+Дата 2026-12-21, базовый коммит 31ca12b с изменениями двух средств
+испытаний T4.15. Прикладной код, OpenAPI, данные и миграции неизменны.
+Среда macOS arm64, Python 3.14.7, pytest 9.2.0, Ruff 0.17.8,
+Coverage.py 7.18.0, JDK 17.0.20.1, Maven 3.10.3, Spring Boot 4.2.0,
+JaCoCo 0.8.16, Checkstyle 12.3.1, PostgreSQL 17.11, bookthemall_test.
+
+Сверка: правила PLAN.md и docs/requirements.md, checks всех 40
+cases.json, таблица T4.10 и отдельные протоколы T4.11–T4.14.
+Для каждого ID проверена точная идентичность множества уровней checks
+и столбцов таблицы: П для обязательных, ВО для S8/S19, — для остальных.
+Все 40 ID уникальны и присутствуют. Объединение соответствий R1–R8
+содержит ровно 38 обязательных случаев; S8/S19 относятся к R9.
+Фактический результат по уровням:
+Python 23 П, 2 ВО; Java 23 П, 2 ВО; HTTP 21 П; PostgreSQL 14 П, 2 ВО;
+синтетический бот 6 П; реальный Telegram 4 П по T4.12.
+Проверены ожидаемые и фактические ответы и состояния по протоколам;
+подробная матрица требований доступна в docs/testing/results.md.
+Внешнее испытание T4.12 выполнено 21.12.2026 на расписании 22.12.2026,
+его повтор в T4.15 не проводился; текущие сетевые испытания синтетические.
+
+Оценка замечаний T4.14:
+- UP043: bot/tests/telegram.py, лишний параметр типа AsyncGenerator.
+  Удалено явное указание None (тип по умолчанию в Python 3.14).
+- B905: docs/testing/network_scenarios.py, zip(users, keys) в two_requests.
+  Введено строгое сопоставление участников и ключей до запуска потоков.
+  Вход с двумя участниками и одним ключом теперь вызывает ValueError
+  до любого HTTP-вызова. Проверено с имитированным http_request,
+  assert_not_called(). Ранее типы предполагали одинаковую длину;
+  в фактических S7/S16.3 оба набора имели по два элемента.
+- 206 warning Checkstyle: 107 Javadoc, 53 длина строк, 30 оформление
+  текстовых блоков, 9 порядок импортов, 4 скобки/операторы в строке
+  двух лямбд PostgresApiTests, 2 расстояние объявления переменной,
+  1 пустая строка. Ручная проверка последних категорий показала:
+  лямбды последовательно ожидают барьер и исполняют запрос, переменные
+  хранят Future и ожидаемую запись. Предупреждения относятся к оформлению;
+  существенного нарушения проверяемых правил не установлено.
+  Изменение Java-кода для снижения числа стилевых предупреждений не выполнялось.
+
+Из корня:
+bot/.venv/bin/ruff check --isolated --select E,F,I,B,UP --line-length 79 --target-version py314 prototype bot docs/api/dialog_mock.py docs/testing/network_scenarios.py
+All checks passed!
+Проверка с имитацией сети из корня (bot/.venv/bin/python):
+from unittest.mock import patch
+from docs.testing.network_scenarios import two_requests
+with patch("docs.testing.network_scenarios.http_request") as request:
+    try:
+        two_requests("http://unused", (93002, 93003), ("one",))
+    except ValueError: pass
+    else: raise AssertionError("Unequal lists must fail")
+    request.assert_not_called()
+B905: unequal inputs rejected before any HTTP request
+prototype/.venv/bin/python -m pytest -q prototype/tests
+34 passed
+bot/.venv/bin/python -m pytest -q bot/tests
+29 passed
+
+Перед повтором: bookthemall_test healthy, users/appointments/specialists/
+services/work_intervals по нулю. Использован собранный JAR T4.14.
+bot/.venv/bin/python -m docs.testing.network_scenarios race
+S7 C2 до барьера: 10:00, 11:00, 11:30
+S7 C3 до барьера: 10:00, 11:00, 11:30
+S7: два потока, два HTTP-соединения, барьер, разные ключи.
+S7 C2 HTTP 409 SLOT_TAKEN
+S7 C3 HTTP 201 CONFIRMED 11:00–11:30
+S7 SQL: P1 CONFIRMED, P2 CONFIRMED владелец C3;
+S7 SQL: всего строк=2, на 11:00=1, пересечений=0.
+S14.1/2: пересечение 409, снимок неизменен; соседний 201.
+S14.3: прямой INSERT отклонён, 23P01 appointments_no_overlap; P1 сохранена.
+S16.1: 201/409; новый список 10:00, 11:30; строки=2.
+S16.3: 201/200 с одинаковым ID, ключ один, строки=2, пересечений=0.
+Тестовая фикстура удалена.
+
+bot/.venv/bin/python -m docs.testing.network_scenarios bot
+S2/S10.5: U60 в 11:00; день 19.01 у Б пуст, P1 сохранена.
+S13.2: два независимых выбора, две записи с верными владельцами.
+S13.3: чужая кнопка отклонена; одна новая запись у C2.
+S16.2: SLOT_TAKEN, обновлены начала 10:00 и 11:30.
+S18.2: ответ отброшен после commit, прежний ключ, один ID;
+перезапуск FSM, старая кнопка отклонена, P2 сохранена.
+Тестовая фикстура удалена.
+
+bot/.venv/bin/python -m docs.testing.network_scenarios lifecycle
+Диалог: C2 подтвердил P2; C3 получил SLOT_TAKEN.
+Перезапуск JAR: снимок БД и запись P2 совпали.
+Отмена: P2 CANCELLED в истории; для C3 11:00 снова доступно.
+Отвечено callback query: 21.
+Тестовая фикстура удалена.
+
+Из backend/ с параметрами тестовой БД и JDK/Maven из README:
+./mvnw -o -Pquality -B -ntp -Dmaven.repo.local="$MAVEN_USER_HOME/repository" clean verify
+Tests run: 94, Failures: 0, Errors: 0, Skipped: 2
+You have 206 Checkstyle violations.
+BUILD SUCCESS
+
+Повтор Coverage.py с .coveragerc и командами README:
+prototype: 34 passed; statements 191/197; branches 59/64.
+bot: 29 passed; statements 339/365; branches 79/90.
+JaCoCo XML: INSTRUCTION 2843/3253, LINE 477/542, BRANCH 223/286.
+Все числители и знаменатели совпали с T4.14.
+
+Границы: конкуренция испытана на двух независимых запросах и заданных
+расхождениях ключей; длительная нагрузка, распределённое развёртывание
+и статистические характеристики пропускной способности не измерялись.
+Сбой до фиксации и потеря ответа после неё воспроизводились искусственно,
+полный отказ хоста и восстановление PostgreSQL из резервной копии
+не испытывались. Реальный Telegram проверен двумя личными чатами
+на выделенном наборе; внешний сервис и произвольные сетевые условия
+не контролируются. Данные покрытия характеризуют конкретный набор тестов.

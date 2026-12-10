@@ -40,7 +40,7 @@ class RecordingTelegram(BaseSession):
 
     async def stream_content(
         self, *args: Any, **kwargs: Any
-    ) -> AsyncGenerator[bytes, None]:
+    ) -> AsyncGenerator[bytes]:
         raise AssertionError("Загрузка файлов не используется.")
         yield b""
 

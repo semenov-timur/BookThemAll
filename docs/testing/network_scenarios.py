@@ -483,8 +483,9 @@ def two_requests(
             key=key,
         )
 
+    participants = list(zip(users, keys, strict=True))
     with ThreadPoolExecutor(max_workers=2) as pool:
-        jobs = [pool.submit(one, user, key) for user, key in zip(users, keys)]
+        jobs = [pool.submit(one, user, key) for user, key in participants]
         return [job.result(timeout=20) for job in jobs]
 
 
